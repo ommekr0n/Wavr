@@ -183,6 +183,35 @@ test('gap clearing happens only once per shown view and resets on a seek', () =>
     update(); update(); assert.equal(calls, 1); releases.reset(); update(); assert.equal(calls, 2);
 });
 
+test('standard LRC lines pop out after 4.2s reading hold when gap fits and after final line', () => {
+    const timeline = new LyricTimeline(parseLyrics('[00:10.00]Standard line\n[00:18.00]Tight next\n[00:22.00]Last line'));
+    const highlighter = new EnhancedWordHighlighter(), cine = node(), angelic = node(), releases = new LyricReleaseController();
+    let cineCalls = 0, angelicCalls = 0;
+    const step = (idx, time) => releases.update(timeline, idx, time, highlighter, cine, angelic, () => cineCalls++, () => angelicCalls++);
+
+    step(0, 14.199);
+    assert.equal(cineCalls, 0);
+    assert.equal(angelicCalls, 0);
+
+    step(0, 14.2);
+    step(0, 14.8);
+    assert.equal(cineCalls, 1);
+    assert.equal(angelicCalls, 1);
+
+    releases.reset();
+    step(1, 21.8);
+    step(1, 22.2);
+    assert.equal(cineCalls, 1);
+    assert.equal(angelicCalls, 1);
+
+    releases.reset();
+    step(2, 26.19);
+    assert.equal(cineCalls, 1);
+    step(2, 26.2);
+    assert.equal(cineCalls, 2);
+    assert.equal(angelicCalls, 2);
+});
+
 test('rapid lyric changes retain only one outgoing surface and cancel its former entry frame', t => {
     const { frames, timers } = clockFixture(t), root = lifecycleRoot();
     root.append(0); const one = root.append(1, true); root.append(8, true);
