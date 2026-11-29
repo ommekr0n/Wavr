@@ -6,6 +6,9 @@ import { calculateFluidLyricStyle } from './AdaptiveLyricSizer.js';
 import { applyChromaAberration } from './VisualFX.js';
 import { renderEmojis } from '../lyrics/EmojiRenderer.js';
 import { expandEnhancedDisplayWords } from '../lyrics/EnhancedLrcText.js';
+import { preventOrphanWords } from '../lyrics/LyricTextLayout.js';
+
+export { preventOrphanWords };
 
 export function clearCinematicLine(cinematicTextContainer, durationMs = 400) {
     if (!cinematicTextContainer) return;
@@ -169,44 +172,4 @@ export function buildEnhancedCinematicRows(wordList) {
         }
     }
     return rows;
-}
-
-export function preventOrphanWords(text) {
-    if (!text) return '';
-
-    // Match AngelicLyricBuilder: extract (...) parenthesis text to its own line
-    let processedText = text.replace(/([^\n(]*?)\s*\(([^)]*)\)\s*([.,;:!?]?)\s*/g, (match, before, inside, punc) => {
-        const parenthesisText = `(${inside})`;
-        if (parenthesisText.length > 3) {
-            const cleanBefore = before.trim() + (punc ? punc : '');
-            return cleanBefore + '\n' + parenthesisText + '\n';
-        }
-        return before + ' ' + parenthesisText + (punc ? punc : '') + ' ';
-    });
-    processedText = processedText.replace(/\n+/g, '\n').trim();
-
-    const rawLines = processedText.split('\n');
-    const resultLines = [];
-
-    rawLines.forEach(lineText => {
-        const trimmed = lineText.trim();
-        if (!trimmed) return;
-
-        if (trimmed.startsWith('(')) {
-            // Parenthesis backing vocals: keep intact on its own line
-            resultLines.push(trimmed);
-        } else {
-            // Main lyric text: if long (> 7 words), split into 2 balanced lines
-            const words = trimmed.split(/\s+/);
-            if (words.length > 7) {
-                const mid = Math.ceil(words.length / 2);
-                resultLines.push(words.slice(0, mid).join(' '));
-                resultLines.push(words.slice(mid).join(' '));
-            } else {
-                resultLines.push(trimmed);
-            }
-        }
-    });
-
-    return resultLines.join('\n');
 }

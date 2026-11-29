@@ -6,6 +6,7 @@ import { state, persistBoxes } from '../../shared/EditLibraryState.js';
 import { openEditBoxModal, showDeleteBoxModal } from './BoxModals.js';
 import { renderEditGrid } from './EditGridRenderer.js';
 import { closeEditBoxExpansion, toggleEditBoxExpansion } from './BoxExpansion.js';
+import { appMainContext } from '../../shared/AppContext.js';
 
 let contextMenu     = null;  // Box context menu
 let songContextMenu = null;  // Song context menu
@@ -29,8 +30,8 @@ export function setupContextMenu() {
         contextMenu.classList.add('hidden');
         if (!activeBoxId) return;
         const box = state.vinylBoxes.find(b => b.id === activeBoxId);
-        if (box && window.appMainContext?.openAddSongsModal) {
-            window.appMainContext.openAddSongsModal(box, state.vinylBoxes);
+        if (box && appMainContext?.openAddSongsModal) {
+            appMainContext.openAddSongsModal(box, state.vinylBoxes);
         }
     });
 
@@ -69,8 +70,8 @@ export function setupContextMenu() {
     songContextMenu.querySelector('.edit-song-option').addEventListener('click', () => {
         songContextMenu.classList.add('hidden');
         if (!activeSongId) return;
-        if (window.appMainContext?.showEditModalBySongId) {
-            window.appMainContext.showEditModalBySongId(activeSongId);
+        if (appMainContext?.showEditModalBySongId) {
+            appMainContext.showEditModalBySongId(activeSongId);
         }
     });
 
@@ -89,11 +90,11 @@ export function setupContextMenu() {
             const newCard = document.querySelector(`.vinyl-box-card[data-id="${activeBoxIdForSong}"]`);
             if (newCard) toggleEditBoxExpansion(newCard, activeBoxIdForSong);
 
-            if (window.appMainContext?.updateBoxCache) {
-                window.appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
+            if (appMainContext?.updateBoxCache) {
+                appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
             }
-            if (window.appMainContext?.renderSongGrid) {
-                window.appMainContext.renderSongGrid();
+            if (appMainContext?.renderSongGrid) {
+                appMainContext.renderSongGrid();
             }
         }
     });
@@ -101,8 +102,8 @@ export function setupContextMenu() {
     songContextMenu.querySelector('.delete-song-option').addEventListener('click', () => {
         songContextMenu.classList.add('hidden');
         if (!activeSongId) return;
-        if (window.appMainContext?.showDeleteModalBySongId) {
-            window.appMainContext.showDeleteModalBySongId(activeSongId);
+        if (appMainContext?.showDeleteModalBySongId) {
+            appMainContext.showDeleteModalBySongId(activeSongId);
         }
     });
 

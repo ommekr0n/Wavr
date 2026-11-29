@@ -43,13 +43,13 @@
     transition: all 0.2s;
 }
 .add-btn:hover { background: var(--accent-color); border-color: transparent; color: #fff; transform: scale(1.08); box-shadow: 0 4px 16px var(--accent-glow); }
-.vault-header-btn {
-    width: auto !important;
-    border-radius: 40px !important;
-    padding: 0 16px !important;
-    gap: 8px !important;
-    white-space: nowrap !important;
-    min-width: max-content !important;
+.add-btn.vault-header-btn {
+    width: auto;
+    border-radius: 40px;
+    padding: 0 16px;
+    gap: 8px;
+    white-space: nowrap;
+    min-width: max-content;
 }
 
 .song-grid {
@@ -144,17 +144,17 @@
 }
 
 .song-card.dragging {
-    opacity: 0.4 !important;
-    transform: scale(0.95) !important;
-    border-color: rgba(255,255,255,0.1) !important;
-    box-shadow: none !important;
+    opacity: 0.4;
+    transform: scale(0.95);
+    border-color: rgba(255,255,255,0.1);
+    box-shadow: none;
 }
 
 /* ── ACTIVE DRAGGING GLOBAL STATE OVERRIDES ────────────────────────── */
 body.is-dragging-active .song-options-btn,
 .song-grid:has(.dragging) .song-options-btn {
-    opacity: 0 !important;
-    pointer-events: none !important;
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* Force-hide ALL trash delete buttons on ALL boxes during active drag */
@@ -163,22 +163,22 @@ body.is-dragging-active .song-card.vinyl-box-card:hover .btn-delete-box,
 body.is-dragging-active .song-card.vinyl-box-card:focus-within .btn-delete-box,
 .song-grid:has(.dragging) .btn-delete-box,
 .song-grid:has(.dragging) .song-card.vinyl-box-card:hover .btn-delete-box {
-    opacity: 0 !important;
-    pointer-events: none !important;
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* Hide drag handles on ALL OTHER vinyl box cards during dragging */
 body.is-dragging-active .card-drag-handle,
 .song-grid:has(.dragging) .card-drag-handle {
-    opacity: 0 !important;
-    pointer-events: none !important;
+    opacity: 0;
+    pointer-events: none;
 }
 
 /* ONLY keep active dragging vinyl box card's drag handle visible */
 body.is-dragging-active .song-card.dragging .card-drag-handle,
 .song-grid:has(.dragging) .song-card.dragging .card-drag-handle {
-    opacity: 1 !important;
-    pointer-events: auto !important;
+    opacity: 1;
+    pointer-events: auto;
 }
 
 /* Disable card hover elevation, background brightening, and box-shadow on all cards while dragging */
@@ -186,10 +186,10 @@ body.is-dragging-active .song-card:hover,
 body.is-dragging-active .song-card.vinyl-box-card:hover,
 .song-grid:has(.dragging) .song-card:hover,
 .song-grid:has(.dragging) .song-card.vinyl-box-card:hover {
-    transform: none !important;
-    background: #0a0a0c !important;
-    border-color: color-mix(in srgb, var(--box-color, #ffb300) 25%, transparent) !important;
-    box-shadow: none !important;
+    transform: none;
+    background: #0a0a0c;
+    border-color: color-mix(in srgb, var(--box-color, #ffb300) 25%, transparent);
+    box-shadow: none;
 }
 
 .song-card:hover { 
@@ -210,7 +210,7 @@ body.is-dragging-active .song-card.vinyl-box-card:hover,
 }
 .song-card:hover .song-options-btn { opacity: 1; }
 .song-options-btn.active { opacity: 1; background: var(--accent-color); }
-.song-options-btn:hover { background: var(--accent-color); filter: brightness(1.2); opacity: 1 !important; }
+.song-options-btn:hover { background: var(--accent-color); filter: brightness(1.2); opacity: 1; }
 
 .remove-song-btn {
     position: absolute; top: 8px; right: 8px;
@@ -229,14 +229,14 @@ body.is-dragging-active .song-card.vinyl-box-card:hover,
 
 /* ── Drag & Drop Overlays for Song Cards & Player View Cover ── */
 .song-card.song-card-drop-active {
-    border-color: var(--accent-color, #00e5ff) !important;
-    background: rgba(0, 229, 255, 0.12) !important;
-    transform: scale(1.04) !important;
-    box-shadow: 0 0 25px rgba(0, 229, 255, 0.45) !important;
+    border-color: var(--accent-color, #00e5ff);
+    background: rgba(0, 229, 255, 0.12);
+    transform: scale(1.04);
+    box-shadow: 0 0 25px rgba(0, 229, 255, 0.45);
 }
 
 .player-art-drop-active {
-    outline: 3px dashed var(--accent-color, #00e5ff) !important;
+    outline: 3px dashed var(--accent-color, #00e5ff);
     outline-offset: 6px;
     filter: brightness(1.15);
 }

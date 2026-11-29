@@ -200,9 +200,9 @@
 .song-card.vinyl-box-card.expanded-active {
     grid-column: 1 / -1;
     width: 100%;
-    height: auto !important;
+    height: auto;
     min-height: max-content;
-    cursor: default !important;
+    cursor: default;
     background: linear-gradient(135deg, color-mix(in srgb, var(--box-color, #ffb300) 12%, rgba(14, 14, 18, 0.95)), rgba(10, 10, 14, 0.96));
     border: 1.5px solid color-mix(in srgb, var(--box-color, #ffb300) 45%, transparent);
     border-radius: 24px;
@@ -215,9 +215,9 @@
 }
 
 .song-card.vinyl-box-card.expanded-active:hover {
-    transform: none !important;
-    border-color: color-mix(in srgb, var(--box-color, #ffb300) 65%, transparent) !important;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 35px color-mix(in srgb, var(--box-color, #ffb300) 30%, transparent) !important;
+    transform: none;
+    border-color: color-mix(in srgb, var(--box-color, #ffb300) 65%, transparent);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 35px color-mix(in srgb, var(--box-color, #ffb300) 30%, transparent);
 }
 
 @keyframes expandBoxSpring {
@@ -484,13 +484,13 @@
     pointer-events: auto;
 }
 
-.btn-delete-box:hover {
-    background: rgba(220, 38, 38, 0.85) !important;
-    border-color: rgba(255, 100, 100, 0.8) !important;
-    color: #fff !important;
-    transform: scale(1.15) !important;
+.song-card.vinyl-box-card:not(.expanded-active) .btn-delete-box:hover {
+    background: rgba(220, 38, 38, 0.85);
+    border-color: rgba(255, 100, 100, 0.8);
+    color: #fff;
+    transform: scale(1.15);
 }
 
-.btn-delete-box:active {
-    transform: scale(0.92) !important;
+.song-card.vinyl-box-card:not(.expanded-active) .btn-delete-box:active {
+    transform: scale(0.92);
 }

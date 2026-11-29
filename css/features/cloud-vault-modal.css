@@ -1,7 +1,7 @@
 /* ── Personal Cloud Vault Modal Styling ── */
-.cloud-vault-modal-content {
-    max-width: 440px !important;
-    padding: 28px !important;
+.modal-content.cloud-vault-modal-content {
+    max-width: 440px;
+    padding: 28px;
 }
 .vault-header {
     text-align: center;
@@ -65,10 +65,10 @@
     outline: 2px solid var(--accent-color, #00E5FF);
     outline-offset: 2px;
 }
-.full-width {
+.vault-form .full-width {
     width: 100%;
     margin-top: 10px;
-    padding: 11px !important;
+    padding: 11px;
 }
 .vault-error-msg {
     background: rgba(255, 59, 48, 0.15);

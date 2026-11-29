@@ -20,6 +20,7 @@ import { observeGraphicsAvailability } from './features/visualizer/GraphicsAvail
 import { setupArtistIntro } from './features/player/ArtistIntroController.js';
 import { LibraryModals } from './features/library/LibraryModals.js';
 import { setupEQController } from './features/eq/EQController.js';
+import { appMainContext, idleBridge } from './shared/AppContext.js';
 import { initCloudVaultUI } from './features/vault/CloudVaultUI.js';
 import { initVaultSessionBoundary, clearVaultBrowserState } from './features/vault/VaultSessionBoundary.js';
 import { initWaveform, drawMiniWaveform, clearWaveformCache } from './features/player/WaveformEngine.js';
@@ -116,12 +117,11 @@ playerNavigation = createPlayerViewNavigation({
     hasTrack: () => Boolean(getPlaybackSource()[PlayerController.getCurrentTrackIndex()]),
     prepareLyrics: () => resumePlayerLyrics({ engine: playbackEngine, LyricEngine, lyricsContainer: dom.lyricsContainer }),
     refreshProgress: trackTransition.updateProgress,
-    setPlayerOpen: open => window._idleSetPlayerOpen?.(open)
+    setPlayerOpen: open => idleBridge.setPlayerOpen(open)
 });
 window.addEventListener('pagehide', event => {
     if (!event.persisted) { playerNavigation.dispose(); renderLoop.dispose(); nostalgiaMode.dispose(); }
 });
-window.closePlayer = trackTransition.closePlayer;
 
 async function initHome() {
     const renderGrid = () => renderSongGrid({
@@ -160,7 +160,7 @@ async function initHome() {
         console.error('Error loading library from Supabase Cloud DB', e);
     }
 
-    Object.assign(window.appMainContext || (window.appMainContext = {}), {
+    Object.assign(appMainContext, {
         getPlaylist: () => PlayerController.getPlaylist(),
         showToast,
         updateBoxCache: (boxes, order) => { updateBoxCache(boxes, order); renderGrid(); },

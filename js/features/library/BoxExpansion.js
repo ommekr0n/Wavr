@@ -14,6 +14,7 @@ import { bindLibraryBoxPointer, clearLibraryBoxPointer, restoreLibraryBoxDelete 
 import { captureLibraryBoxMarkup } from './LibraryBoxMarkup.js';
 import { syncLibraryVisualState } from './LibraryVisualState.js';
 import { armLibraryDragCancellation } from './LibraryDragCancellation.js';
+import { appMainContext } from '../../shared/AppContext.js';
 
 let activeEditExpandedCard = null;
 
@@ -32,27 +33,12 @@ export function closeEditBoxExpansion() {
     activeEditExpandedCard = null;
 }
 
-// ── Toggle expansion ──────────────────────────────────────────────────────────
-export function toggleEditBoxExpansion(card, boxId) {
-    if (activeEditExpandedCard === card) { closeEditBoxExpansion(); return; }
-    closeEditBoxExpansion();
-
-    const box = state.vinylBoxes.find(b => b.id === boxId);
-    if (!box) return;
-
-    card.setAttribute('data-original-html', captureLibraryBoxMarkup(card));
-    card.classList.add('expanded-active');
-    activeEditExpandedCard = card;
-
-    const boxSongs = (box.songIds || [])
-        .map(id => state.playlist.find(s => s.id === id))
-        .filter(Boolean);
-
+function buildExpandedBoxMarkup(box, boxSongs) {
     let songsHTML = '';
     if (boxSongs.length === 0) {
         songsHTML = `<div style="padding:30px 20px;color:var(--text-secondary);font-size:0.9rem;text-align:center;width:100%;">This vinyl box is currently empty. Click <strong>Add Songs</strong> to add tracks!</div>`;
     } else {
-        boxSongs.forEach(song => {
+        boxSongs.forEach((song) => {
             songsHTML += `
                 <div class="song-card box-slider-song-card inner-editable-song" data-song-id="${escapeHtml(song.id)}" data-box-id="${escapeHtml(box.id)}" draggable="true">
                     <div class="card-drag-handle" draggable="true" title="Drag to reorder or unbox">⋮⋮</div>
@@ -74,7 +60,7 @@ export function toggleEditBoxExpansion(card, boxId) {
     }
 
     const boxColor = safeHexColor(box.color, '#ffb300');
-    card.innerHTML = `
+    return `
         <div class="box-expansion-content">
             <div class="box-expansion-header">
                 <div style="display:flex;align-items:center;gap:12px;">
@@ -98,8 +84,9 @@ export function toggleEditBoxExpansion(card, boxId) {
             </div>
         </div>
     `;
+}
 
-    // ── Button handlers ───────────────────────────────────────────────────────
+function bindExpandedBoxButtons(card, box) {
     card.querySelector('.btn-close-box').addEventListener('click', (e) => {
         e.stopPropagation();
         closeEditBoxExpansion();
@@ -107,15 +94,15 @@ export function toggleEditBoxExpansion(card, boxId) {
 
     card.querySelector('.btn-edit-add-songs').addEventListener('click', (e) => {
         e.stopPropagation();
-        if (window.appMainContext?.openAddSongsModal) {
-            window.appMainContext.openAddSongsModal(box, state.vinylBoxes);
+        if (appMainContext?.openAddSongsModal) {
+            appMainContext.openAddSongsModal(box, state.vinylBoxes);
         }
     });
 
     card.querySelector('.btn-edit-info').addEventListener('click', (e) => {
         e.stopPropagation();
-        if (window.appMainContext?.openPlaylistNameModal) {
-            window.appMainContext.openPlaylistNameModal(box, state.vinylBoxes, () => renderEditGrid());
+        if (appMainContext?.openPlaylistNameModal) {
+            appMainContext.openPlaylistNameModal(box, state.vinylBoxes, () => renderEditGrid());
         }
     });
 
@@ -124,157 +111,176 @@ export function toggleEditBoxExpansion(card, boxId) {
         showDeleteBoxModal(box.id, box.name);
     });
 
-    // Options buttons for inner songs
-    card.querySelectorAll('.song-options-btn').forEach(btn => {
+    card.querySelectorAll('.song-options-btn').forEach((btn) => {
         btn.addEventListener('click', (e) => {
             e.stopPropagation();
-            const rect      = btn.getBoundingClientRect();
-            const sid       = btn.getAttribute('data-id');
+            const rect = btn.getBoundingClientRect();
+            const sid = btn.getAttribute('data-id');
             const innerCard = btn.closest('.inner-editable-song');
-            const bid       = innerCard ? innerCard.getAttribute('data-box-id') : null;
+            const bid = innerCard ? innerCard.getAttribute('data-box-id') : null;
             showSongContextMenu(rect.left, rect.bottom + 5, sid, bid);
         });
     });
+}
 
-    // ── Inner drag & drop engine (RAF + GPU translate3d) ──────────────────────
-    bindLibraryBoxPointer(card, (e) => {
-        if (e.button !== 0) return;
-        if (e.target.closest('.song-options-btn') ||
-            e.target.closest('.btn-delete-box')   ||
-            e.target.closest('.btn-close-box')    ||
-            e.target.closest('.btn-edit-add-songs') ||
-            e.target.closest('.btn-edit-info')) return;
+function createInnerDragGhost(innerCard, rect, originX, originY) {
+    document.body.classList.add('is-dragging-active');
+    innerCard.classList.add('inner-dragging');
 
-        const handle = e.target.closest('.card-drag-handle');
-        if (!handle) return;
+    const ghost = innerCard.cloneNode(true);
+    ghost.className = 'song-card drag-floating-ghost';
+    ghost.style.cssText = [
+        'position:fixed',
+        `left:${originX}px`, `top:${originY}px`,
+        `width:${rect.width}px`, `height:${rect.height}px`,
+        'z-index:99999', 'pointer-events:none',
+        'will-change:transform', 'transform:scale(1.05)',
+        'box-shadow:0 16px 40px rgba(0,229,255,0.4)', 'opacity:0.9'
+    ].join(';');
+    document.body.appendChild(ghost);
+    prepareLibraryDragGhost(innerCard, ghost);
+    return ghost;
+}
 
-        const innerCard = handle.closest('.inner-editable-song');
-        if (!innerCard) return;
+function reorderInnerCardAtPoint(card, innerCard, cx, cy, dragState) {
+    if (dragState.ghost) dragState.ghost.style.display = 'none';
+    innerCard.style.visibility = 'hidden';
+    const el = document.elementFromPoint(cx, cy);
+    innerCard.style.visibility = '';
+    if (dragState.ghost) dragState.ghost.style.display = '';
 
-        e.preventDefault();
-        e.stopPropagation();
+    if (!el) return;
+    const targetInner = el.closest('.inner-editable-song');
+    const slider = card.querySelector('.box-expansion-slider');
+    if (!targetInner || targetInner === innerCard || !slider || targetInner.closest('.vinyl-box-card') !== card) return;
+    if (dragState.isSwapping) return;
 
-        const rect     = innerCard.getBoundingClientRect();
-        const originalOrder = [...card.querySelector('.box-expansion-slider').children];
-        const offsetX  = e.clientX - rect.left;
-        const offsetY  = e.clientY - rect.top;
-        const originX  = e.clientX - offsetX;
-        const originY  = e.clientY - offsetY;
+    dragState.isSwapping = true;
+    const following = innerCard.compareDocumentPosition(targetInner) & Node.DOCUMENT_POSITION_FOLLOWING;
+    const sibling = following ? targetInner.nextSibling : targetInner;
+    if (sibling) slider.insertBefore(innerCard, sibling);
+    else slider.appendChild(innerCard);
+    setTimeout(() => { dragState.isSwapping = false; }, 80);
+}
 
-        let ghost            = null;
-        let isDraggingStarted = false;
-        let isSwapping        = false;
-        let rafId             = null;
+async function commitInnerDragDrop(card, box, innerCard, up) {
+    innerCard.style.visibility = 'hidden';
+    const el = document.elementFromPoint(up.clientX, up.clientY);
+    innerCard.style.visibility = '';
 
-        const startDrag = () => {
-            isDraggingStarted = true;
-            document.body.classList.add('is-dragging-active');
-            innerCard.classList.add('inner-dragging');
+    const isInsideBox = el?.closest('.box-expansion-content') || el?.closest('.vinyl-box-card') === card;
+    const songId = innerCard.getAttribute('data-song-id');
 
-            ghost = innerCard.cloneNode(true);
-            ghost.className  = 'song-card drag-floating-ghost';
-            ghost.style.cssText = [
-                `position:fixed`,
-                `left:${originX}px`, `top:${originY}px`,
-                `width:${rect.width}px`, `height:${rect.height}px`,
-                `z-index:99999`, `pointer-events:none`,
-                `will-change:transform`, `transform:scale(1.05)`,
-                `box-shadow:0 16px 40px rgba(0,229,255,0.4)`, `opacity:0.9`
-            ].join(';');
-            document.body.appendChild(ghost);
-            prepareLibraryDragGhost(innerCard, ghost);
-        };
-
-        const onMove = (mv) => {
-            const dist = Math.hypot(mv.clientX - e.clientX, mv.clientY - e.clientY);
-            if (!isDraggingStarted) { if (dist > 5) startDrag(); else return; }
-
-            if (ghost) {
-                ghost.style.transform = `translate3d(${mv.clientX - e.clientX}px,${mv.clientY - e.clientY}px,0) scale(1.05)`;
-            }
-
-            if (rafId) return;
-            const cx = mv.clientX, cy = mv.clientY;
-            rafId = requestAnimationFrame(() => {
-                rafId = null;
-                if (ghost) ghost.style.display = 'none';
-                innerCard.style.visibility = 'hidden';
-                const el = document.elementFromPoint(cx, cy);
-                innerCard.style.visibility = '';
-                if (ghost) ghost.style.display = '';
-
-                if (!el) return;
-                const targetInner = el.closest('.inner-editable-song');
-                const slider      = card.querySelector('.box-expansion-slider');
-
-                if (targetInner && targetInner !== innerCard && slider &&
-                    targetInner.closest('.vinyl-box-card') === card) {
-                    if (!isSwapping) {
-                        isSwapping = true;
-                        const following = (innerCard.compareDocumentPosition(targetInner) & Node.DOCUMENT_POSITION_FOLLOWING);
-                        const sibling   = following ? targetInner.nextSibling : targetInner;
-                        if (sibling) slider.insertBefore(innerCard, sibling);
-                        else         slider.appendChild(innerCard);
-                        setTimeout(() => { isSwapping = false; }, 80);
-                    }
-                }
-            });
-        };
-
-        const onUp = async (up) => {
-            cancelEvents();
-            window.removeEventListener('pointermove', onMove);
-            window.removeEventListener('pointerup',   onUp);
-            window.removeEventListener('pointercancel', onUp);
-            if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-
-            if (!isDraggingStarted) return;
-            if (ghost) { releaseLibraryDragGhost(ghost); ghost.remove(); ghost = null; }
-            innerCard.classList.remove('inner-dragging');
-            document.body.classList.remove('is-dragging-active');
-            if (up.type === 'pointercancel') {
-                const slider = card.querySelector('.box-expansion-slider');
-                originalOrder.forEach(node => slider?.appendChild(node)); return;
-            }
-
-            innerCard.style.visibility = 'hidden';
-            const el = document.elementFromPoint(up.clientX, up.clientY);
-            innerCard.style.visibility = '';
-
-            const isInsideBox = el?.closest('.box-expansion-content') || el?.closest('.vinyl-box-card') === card;
-            const songId      = innerCard.getAttribute('data-song-id');
-
-            if (!isInsideBox && songId) {
-                box.songIds = (box.songIds || []).filter(id => id !== songId);
-                await persistBoxes();
-                closeEditBoxExpansion();
-                renderEditGrid();
-                if (window.appMainContext?.updateBoxCache) {
-                    window.appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
-                }
-                if (window.appMainContext?.renderSongGrid) window.appMainContext.renderSongGrid();
-            } else {
-                const newOrder = [...card.querySelectorAll('.inner-editable-song')]
-                    .map(c => c.getAttribute('data-song-id')).filter(Boolean);
-                box.songIds = newOrder;
-                await persistBoxes();
-                if (window.appMainContext?.updateBoxCache) {
-                    window.appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
-                }
-            }
-        };
-
-        const cancelEvents = armLibraryDragCancellation(onUp, { x: e.clientX, y: e.clientY });
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup',   onUp);
-        window.addEventListener('pointercancel', onUp);
-    });
-
-    // Prevent drop events from bubbling to grid (would unbox song)
-    const expansionContent = card.querySelector('.box-expansion-content');
-    if (expansionContent) {
-        expansionContent.addEventListener('drop',     (e) => { e.stopPropagation(); });
-        expansionContent.addEventListener('dragover', (e) => { e.preventDefault(); });
+    if (!isInsideBox && songId) {
+        box.songIds = (box.songIds || []).filter((id) => id !== songId);
+        await persistBoxes();
+        closeEditBoxExpansion();
+        renderEditGrid();
+        if (appMainContext?.updateBoxCache) {
+            appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
+        }
+        if (appMainContext?.renderSongGrid) appMainContext.renderSongGrid();
+        return;
     }
+
+    const newOrder = [...card.querySelectorAll('.inner-editable-song')]
+        .map((c) => c.getAttribute('data-song-id'))
+        .filter(Boolean);
+    box.songIds = newOrder;
+    await persistBoxes();
+    if (appMainContext?.updateBoxCache) {
+        appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
+    }
+}
+
+function handleInnerCardPointerDown(card, box, e) {
+    if (e.button !== 0) return;
+    if (e.target.closest('.song-options-btn') || e.target.closest('.btn-delete-box') ||
+        e.target.closest('.btn-close-box') || e.target.closest('.btn-edit-add-songs') ||
+        e.target.closest('.btn-edit-info')) return;
+
+    const handle = e.target.closest('.card-drag-handle');
+    const innerCard = handle?.closest('.inner-editable-song');
+    if (!handle || !innerCard) return;
+
+    e.preventDefault();
+    e.stopPropagation();
+
+    const rect = innerCard.getBoundingClientRect();
+    const originalOrder = [...card.querySelector('.box-expansion-slider').children];
+    const originX = rect.left;
+    const originY = rect.top;
+    const dragState = { ghost: null, isDraggingStarted: false, isSwapping: false, rafId: null };
+
+    const onMove = (mv) => {
+        const dist = Math.hypot(mv.clientX - e.clientX, mv.clientY - e.clientY);
+        if (!dragState.isDraggingStarted) {
+            if (dist <= 5) return;
+            dragState.isDraggingStarted = true;
+            dragState.ghost = createInnerDragGhost(innerCard, rect, originX, originY);
+        }
+        if (dragState.ghost) {
+            dragState.ghost.style.transform = `translate3d(${mv.clientX - e.clientX}px,${mv.clientY - e.clientY}px,0) scale(1.05)`;
+        }
+        if (dragState.rafId) return;
+        const cx = mv.clientX, cy = mv.clientY;
+        dragState.rafId = requestAnimationFrame(() => {
+            dragState.rafId = null;
+            reorderInnerCardAtPoint(card, innerCard, cx, cy, dragState);
+        });
+    };
+
+    const onUp = async (up) => {
+        cancelEvents();
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+        window.removeEventListener('pointercancel', onUp);
+        if (dragState.rafId) { cancelAnimationFrame(dragState.rafId); dragState.rafId = null; }
+        if (!dragState.isDraggingStarted) return;
+
+        if (dragState.ghost) { releaseLibraryDragGhost(dragState.ghost); dragState.ghost.remove(); dragState.ghost = null; }
+        innerCard.classList.remove('inner-dragging');
+        document.body.classList.remove('is-dragging-active');
+        if (up.type === 'pointercancel') {
+            const slider = card.querySelector('.box-expansion-slider');
+            originalOrder.forEach((node) => slider?.appendChild(node));
+            return;
+        }
+        await commitInnerDragDrop(card, box, innerCard, up);
+    };
+
+    const cancelEvents = armLibraryDragCancellation(onUp, { x: e.clientX, y: e.clientY });
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+}
+
+function bindExpandedBoxDropGuard(card) {
+    const expansionContent = card.querySelector('.box-expansion-content');
+    if (!expansionContent) return;
+    expansionContent.addEventListener('drop', (e) => { e.stopPropagation(); });
+    expansionContent.addEventListener('dragover', (e) => { e.preventDefault(); });
+}
+
+// ── Toggle expansion ──────────────────────────────────────────────────────────
+export function toggleEditBoxExpansion(card, boxId) {
+    if (activeEditExpandedCard === card) { closeEditBoxExpansion(); return; }
+    closeEditBoxExpansion();
+
+    const box = state.vinylBoxes.find((b) => b.id === boxId);
+    if (!box) return;
+
+    card.setAttribute('data-original-html', captureLibraryBoxMarkup(card));
+    card.classList.add('expanded-active');
+    activeEditExpandedCard = card;
+
+    const boxSongs = (box.songIds || [])
+        .map((id) => state.playlist.find((s) => s.id === id))
+        .filter(Boolean);
+
+    card.innerHTML = buildExpandedBoxMarkup(box, boxSongs);
+    bindExpandedBoxButtons(card, box);
+    bindLibraryBoxPointer(card, (e) => handleInnerCardPointerDown(card, box, e));
+    bindExpandedBoxDropGuard(card);
     syncLibraryVisualState(card.closest('#edit-song-grid'), 'edit');
 }

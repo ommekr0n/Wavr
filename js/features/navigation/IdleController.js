@@ -3,6 +3,8 @@
  * Automatically fades out header controls and cursor during full-screen playback after 3s of inactivity.
  */
 
+import { idleBridge } from '../../shared/AppContext.js';
+
 export function setupIdleAutoHide() {
     const header = document.querySelector('.app-header');
     if (!header) return;
@@ -44,7 +46,7 @@ export function setupIdleAutoHide() {
         idleTimer = setTimeout(hideControls, IDLE_DELAY);
     });
 
-    window._idleSetPlayerOpen = function(open) {
+    idleBridge.setPlayerOpen = function(open) {
         _playerOpen = open;
         if (open) {
             showControls();

@@ -14,80 +14,12 @@ import { triggerCinematicLine } from '../visualizer/CinematicTextRenderer.js';
 import { createVignetteOverlay, removeVignetteOverlay } from '../visualizer/VisualFX.js';
 import { showToast } from '../../modules/toast-service.js';
 
-/**
- * Binds all player, library, visualizer, mini-player, recording, and keyboard event listeners.
- * @param {object} deps - Runtime instances, controller actions, and DOM elements.
- */
-export function bindPlayerEvents(deps) {
+function bindLibraryGridAndUpload({ dom, trackTransition }) {
     const {
-        audio,
-        playbackEngine,
-        playerNavigation,
-        trackTransition,
-        dom
-    } = deps;
-
-    const {
-        homeSongGrid,
-        btnAddSong,
-        btnCloseModal,
-        uploadModal,
-        uploadForm,
-        uploadAudio,
-        uploadLrc,
-        uploadCover,
-        uploadTitle,
-        uploadArtist,
-        editAudio,
-        editCover,
-        btnBackHome,
-        playBtn,
-        prevBtn,
-        nextBtn,
-        progressSlider,
-        progressBarFill,
-        progressThumb,
-        lyricsList,
-        volumeSlider,
-        btnMute,
-        btnToggleDrift,
-        driftContainer,
-        driftSlider,
-        driftVal,
-        btnCinematic,
-        btnExitCinematic,
-        playerView,
-        cinematicView,
-        cinematicTextContainer,
-        btnAngelic,
-        btnExitAngelic,
-        angelicView,
-        angelicTextContainer,
-        angelicParticleContainer,
-        coverArt
+        homeSongGrid, btnAddSong, btnCloseModal, uploadModal, uploadForm,
+        uploadAudio, uploadLrc, uploadCover, uploadTitle, uploadArtist, editAudio, editCover
     } = dom;
-
-    const {
-        openPlayer,
-        closePlayer,
-        togglePlay,
-        prevTrack,
-        nextTrack,
-        playAudio,
-        pauseAudio,
-        loadTrack,
-        updateProgress,
-        prepareLyricNearTime,
-        updateMiniPlayerUI,
-        syncPlayerControlsUI,
-        updateVolumeIcon,
-        setIsDraggingSlider,
-        getLastVolume,
-        setLastVolume,
-        setIsMuted
-    } = trackTransition;
-
-    const getPlaybackSource = () => PlayerController.getPlaybackSource();
+    const { openPlayer, syncPlayerControlsUI } = trackTransition;
 
     homeSongGrid.addEventListener('click', (e) => {
         const card = e.target.closest('.song-card');
@@ -118,48 +50,44 @@ export function bindPlayerEvents(deps) {
     btnCloseModal.addEventListener('click', () => uploadModal.classList.add('hidden'));
 
     setupUploadHandler({
-        uploadModal,
-        uploadForm,
-        uploadAudio,
-        uploadLrc,
-        uploadCover,
-        uploadTitle,
-        uploadArtist,
-        showToast,
-        homeSongGrid,
+        uploadModal, uploadForm, uploadAudio, uploadLrc, uploadCover, uploadTitle, uploadArtist,
+        showToast, homeSongGrid,
         setupBoxExpansionListeners: (boxes) =>
             setupBoxExpansionListeners(homeSongGrid, boxes, openPlayer, syncPlayerControlsUI)
     });
 
-    if (editAudio) {
-        editAudio.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file || !window.jsmediatags) return;
-            window.jsmediatags.read(file, {
-                onSuccess: function(tag) {
-                    const tags = tag.tags;
-                    if (tags.title) document.getElementById('edit-title').value = tags.title;
-                    if (tags.artist) document.getElementById('edit-artist').value = tags.artist;
-                    if (tags.picture) {
-                        try {
-                            const { data, format } = tags.picture;
-                            const blob = new Blob([new Uint8Array(data)], { type: format });
-                            const imgFile = new File([blob], 'cover.jpg', { type: format });
-                            const dt = new DataTransfer();
-                            dt.items.add(imgFile);
-                            editCover.files = dt.files;
-                        } catch (err) {
-                            console.warn('Could not attach cover art', err);
-                        }
+    if (!editAudio) return;
+    editAudio.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file || !window.jsmediatags) return;
+        window.jsmediatags.read(file, {
+            onSuccess(tag) {
+                const tags = tag.tags;
+                if (tags.title) document.getElementById('edit-title').value = tags.title;
+                if (tags.artist) document.getElementById('edit-artist').value = tags.artist;
+                if (tags.picture) {
+                    try {
+                        const { data, format } = tags.picture;
+                        const blob = new Blob([new Uint8Array(data)], { type: format });
+                        const imgFile = new File([blob], 'cover.jpg', { type: format });
+                        const dt = new DataTransfer();
+                        dt.items.add(imgFile);
+                        editCover.files = dt.files;
+                    } catch (err) {
+                        console.warn('Could not attach cover art', err);
                     }
-                },
-                onError: (error) => console.warn('Error reading tags', error)
-            });
+                }
+            },
+            onError: (error) => console.warn('Error reading tags', error)
         });
-    }
+    });
+}
+
+function bindTransportControls({ dom, trackTransition }) {
+    const { btnBackHome, playBtn, prevBtn, nextBtn } = dom;
+    const { closePlayer, togglePlay, prevTrack, nextTrack, syncPlayerControlsUI } = trackTransition;
 
     btnBackHome.addEventListener('click', closePlayer);
-
     playBtn.addEventListener('click', togglePlay);
     prevBtn.addEventListener('click', prevTrack);
     nextBtn.addEventListener('click', () => nextTrack(false));
@@ -179,15 +107,21 @@ export function bindPlayerEvents(deps) {
     const btnShuffle = document.getElementById('btn-shuffle');
     if (btnShuffle) {
         btnShuffle.addEventListener('click', () => {
-            const isNowShuffle = PlayerController.toggleShuffle();
-            if (isNowShuffle) {
-                showToast('Shuffle: On');
-            } else {
-                showToast('Shuffle: Off');
-            }
+            showToast(PlayerController.toggleShuffle() ? 'Shuffle: On' : 'Shuffle: Off');
             syncPlayerControlsUI();
         });
     }
+}
+
+function bindSeekAndVolume({ audio, playbackEngine, dom, trackTransition, getPlaybackSource }) {
+    const {
+        progressSlider, progressBarFill, progressThumb,
+        volumeSlider, btnMute, btnToggleDrift, driftContainer, driftSlider, driftVal
+    } = dom;
+    const {
+        prepareLyricNearTime, updateProgress, setIsDraggingSlider,
+        setLastVolume, getLastVolume, setIsMuted, updateVolumeIcon
+    } = trackTransition;
 
     progressSlider.addEventListener('input', (e) => {
         setIsDraggingSlider(true);
@@ -204,33 +138,6 @@ export function bindPlayerEvents(deps) {
         }
         setIsDraggingSlider(false);
     });
-
-    if (lyricsList) {
-        const activateLyricLine = (target) => {
-            const lineEl = target?.closest?.('.am-lyric-line:not(.placeholder-line)');
-            if (!lineEl || !lyricsList.contains(lineEl)) return false;
-            const currentLyrics = LyricEngine.getCurrentLyrics();
-            let idx = Number.parseInt(lineEl.dataset?.index, 10);
-            if (!Number.isInteger(idx)) {
-                const nonPlaceholders = Array.from(lyricsList.querySelectorAll('.am-lyric-line:not(.placeholder-line)'));
-                idx = nonPlaceholders.indexOf(lineEl);
-            }
-            const lyric = currentLyrics[idx];
-            if (!lyric) return false;
-            AngelicRenderer.prepareLine(lyric, idx, angelicTextContainer);
-            if (currentLyrics[idx + 1]) {
-                AngelicRenderer.prepareLine(currentLyrics[idx + 1], idx + 1, angelicTextContainer);
-            }
-            playbackEngine.seek(lyric.time * LyricEngine.getDriftRatio());
-            if (!PlayerController.getIsPlaying()) playAudio();
-            return true;
-        };
-        lyricsList.addEventListener('click', (e) => activateLyricLine(e.target));
-        lyricsList.addEventListener('keydown', (e) => {
-            if (e.key !== 'Enter' && e.key !== ' ') return;
-            if (activateLyricLine(e.target)) e.preventDefault();
-        });
-    }
 
     volumeSlider.addEventListener('input', (e) => {
         const val = e.target.value / 100;
@@ -267,9 +174,7 @@ export function bindPlayerEvents(deps) {
         });
     }
 
-    btnToggleDrift.addEventListener('click', () => {
-        driftContainer.classList.toggle('hidden');
-    });
+    btnToggleDrift.addEventListener('click', () => driftContainer.classList.toggle('hidden'));
     driftSlider.addEventListener('input', (e) => {
         const dr = parseFloat(e.target.value);
         LyricEngine.setDriftRatio(dr);
@@ -278,25 +183,63 @@ export function bindPlayerEvents(deps) {
         const cti = PlayerController.getCurrentTrackIndex();
         if (source[cti]) {
             source[cti].drift = dr;
-            const trackId = source[cti].id;
-            const plTrack = PlayerController.getPlaylist().find(s => s.id === trackId);
+            const plTrack = PlayerController.getPlaylist().find(s => s.id === source[cti].id);
             if (plTrack) plTrack.drift = dr;
         }
         if (!PlayerController.getIsPlaying()) updateProgress();
     });
-    driftSlider.addEventListener('change', () => {
-        saveLibraryToDB();
+    driftSlider.addEventListener('change', () => saveLibraryToDB());
+}
+
+function bindLyricsInteraction({ playbackEngine, dom, trackTransition }) {
+    const { lyricsList, angelicTextContainer } = dom;
+    const { playAudio } = trackTransition;
+    if (!lyricsList) return;
+
+    const activateLyricLine = (target) => {
+        const lineEl = target?.closest?.('.am-lyric-line:not(.placeholder-line)');
+        if (!lineEl || !lyricsList.contains(lineEl)) return false;
+        const currentLyrics = LyricEngine.getCurrentLyrics();
+        let idx = Number.parseInt(lineEl.dataset?.index, 10);
+        if (!Number.isInteger(idx)) {
+            const nonPlaceholders = Array.from(lyricsList.querySelectorAll('.am-lyric-line:not(.placeholder-line)'));
+            idx = nonPlaceholders.indexOf(lineEl);
+        }
+        const lyric = currentLyrics[idx];
+        if (!lyric) return false;
+        AngelicRenderer.prepareLine(lyric, idx, angelicTextContainer);
+        if (currentLyrics[idx + 1]) {
+            AngelicRenderer.prepareLine(currentLyrics[idx + 1], idx + 1, angelicTextContainer);
+        }
+        playbackEngine.seek(lyric.time * LyricEngine.getDriftRatio());
+        if (!PlayerController.getIsPlaying()) playAudio();
+        return true;
+    };
+
+    lyricsList.addEventListener('click', (e) => activateLyricLine(e.target));
+    lyricsList.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        if (activateLyricLine(e.target)) e.preventDefault();
     });
+}
+
+function bindVisualizerAndAuxControllers({ audio, playbackEngine, playerNavigation, dom, trackTransition, getPlaybackSource }) {
+    const {
+        btnCinematic, btnExitCinematic, playerView, cinematicView, cinematicTextContainer,
+        btnAngelic, btnExitAngelic, angelicView, angelicTextContainer, angelicParticleContainer,
+        homeSongGrid, lyricsList, volumeSlider, coverArt
+    } = dom;
+    const {
+        openPlayer, closePlayer, togglePlay, prevTrack, nextTrack, playAudio, pauseAudio,
+        loadTrack, updateProgress, prepareLyricNearTime, updateMiniPlayerUI, syncPlayerControlsUI, updateVolumeIcon
+    } = trackTransition;
 
     btnCinematic.addEventListener('click', () => {
         if (VisualizerController.getIsAngelicMode()) {
             VisualizerController.exitAngelicMode(angelicView, playerView, angelicTextContainer, angelicParticleContainer);
         }
         VisualizerController.enterCinematicMode(
-            playerView,
-            cinematicView,
-            LyricEngine.getActiveLyricIndex(),
-            LyricEngine.getCurrentLyrics(),
+            playerView, cinematicView, LyricEngine.getActiveLyricIndex(), LyricEngine.getCurrentLyrics(),
             (text) => triggerCinematicLine(text, cinematicTextContainer)
         );
         createVignetteOverlay(cinematicView);
@@ -315,10 +258,7 @@ export function bindPlayerEvents(deps) {
         }
         const currentLyrics = LyricEngine.getCurrentLyrics();
         VisualizerController.enterAngelicMode(
-            playerView,
-            angelicView,
-            LyricEngine.getActiveLyricIndex(),
-            currentLyrics,
+            playerView, angelicView, LyricEngine.getActiveLyricIndex(), currentLyrics,
             (index) => AngelicRenderer.showLine(index, currentLyrics[index], currentLyrics, angelicTextContainer, LyricEngine.getAngelicTiming(index, audio.currentTime)),
             (lyricObj, index) => AngelicRenderer.prepareLine(lyricObj, index, angelicTextContainer)
         );
@@ -335,9 +275,7 @@ export function bindPlayerEvents(deps) {
     if (fullscreenBtn) {
         fullscreenBtn.addEventListener('click', () => {
             if (!document.fullscreenElement) {
-                document.documentElement.requestFullscreen().catch(err =>
-                    console.warn(`Fullscreen error: ${err.message}`)
-                );
+                document.documentElement.requestFullscreen().catch(err => console.warn(`Fullscreen error: ${err.message}`));
             } else {
                 document.exitFullscreen();
             }
@@ -346,57 +284,20 @@ export function bindPlayerEvents(deps) {
 
     MiniPlayerController.setupListeners({
         expandPlayer: () => playerNavigation.expand(),
-        engine: playbackEngine,
-        PlayerController,
-        togglePlay,
-        nextTrack,
-        prevTrack,
-        updateProgress,
-        prepareLyricNearTime,
-        updateMiniPlayerUI
+        engine: playbackEngine, PlayerController, togglePlay, nextTrack, prevTrack,
+        updateProgress, prepareLyricNearTime, updateMiniPlayerUI
     });
-
     setupRecordingController({
-        engine: playbackEngine,
-        playAudio,
-        pauseAudio,
-        showToast,
-        getPlaybackSource,
-        PlayerController,
-        LyricEngine,
-        lyricsList,
-        angelicTextContainer,
-        cinematicTextContainer,
-        updateProgress
+        engine: playbackEngine, playAudio, pauseAudio, showToast, getPlaybackSource,
+        PlayerController, LyricEngine, lyricsList, angelicTextContainer, cinematicTextContainer, updateProgress
     });
-
     initGlobalKeyHandlers({
-        closePlayer,
-        togglePlay,
-        prevTrack,
-        nextTrack,
-        pauseAudio,
-        updateProgress,
-        prepareLyricNearTime,
-        volumeSlider,
-        updateVolumeIcon,
-        engine: playbackEngine
+        closePlayer, togglePlay, prevTrack, nextTrack, pauseAudio, updateProgress,
+        prepareLyricNearTime, volumeSlider, updateVolumeIcon, engine: playbackEngine
     });
-
     setupSongCardDropHandler({
-        PlayerController,
-        LyricEngine,
-        lyricsList,
-        angelicTextContainer,
-        cinematicTextContainer,
-        showToast,
-        loadTrack,
-        updateProgress,
-        homeSongGrid,
-        openPlayer,
-        syncPlayerControlsUI,
-        audio,
-        coverArt
+        PlayerController, LyricEngine, lyricsList, angelicTextContainer, cinematicTextContainer,
+        showToast, loadTrack, updateProgress, homeSongGrid, openPlayer, syncPlayerControlsUI, audio, coverArt
     });
 
     document.addEventListener('click', (e) => {
@@ -404,8 +305,21 @@ export function bindPlayerEvents(deps) {
             document.querySelectorAll('.context-menu.active').forEach(m => m.classList.remove('active'));
         }
     });
-
     document.addEventListener('wavr:updateLibraryOrder', (e) => {
         if (e.detail?.order !== undefined) setCachedLibraryOrder(e.detail.order);
     });
+}
+
+/**
+ * Binds all player, library, visualizer, mini-player, recording, and keyboard event listeners.
+ * @param {object} deps - Runtime instances, controller actions, and DOM elements.
+ */
+export function bindPlayerEvents(deps) {
+    const getPlaybackSource = () => PlayerController.getPlaybackSource();
+    const ctx = { ...deps, getPlaybackSource };
+    bindLibraryGridAndUpload(ctx);
+    bindTransportControls(ctx);
+    bindSeekAndVolume(ctx);
+    bindLyricsInteraction(ctx);
+    bindVisualizerAndAuxControllers(ctx);
 }

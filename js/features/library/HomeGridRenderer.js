@@ -28,14 +28,18 @@ export function setCachedVinylBoxes(val) {
     cachedVinylBoxes = val || [];
     try {
         localStorage.setItem('wavr_vinyl_boxes', JSON.stringify(cachedVinylBoxes));
-    } catch (e) {}
+    } catch (e) {
+        console.warn('Could not persist wavr_vinyl_boxes to localStorage:', e);
+    }
 }
 export function getCachedLibraryOrder() { return cachedLibraryOrder; }
 export function setCachedLibraryOrder(val) {
     cachedLibraryOrder = val || [];
     try {
         localStorage.setItem('wavr_library_order', JSON.stringify(cachedLibraryOrder));
-    } catch (e) {}
+    } catch (e) {
+        console.warn('Could not persist wavr_library_order to localStorage:', e);
+    }
 }
 
 export function updateBoxCache(boxes, order) {

@@ -11,6 +11,7 @@ import { setupSelectionBox, updateSelectionBar } from '../js/features/library/Se
 import { setupContextMenu } from '../js/features/library/SongContextMenu.js';
 import { closeEditBoxExpansion } from '../js/features/library/BoxExpansion.js';
 import { state } from '../js/shared/EditLibraryState.js';
+import { appMainContext } from '../js/shared/AppContext.js';
 
 // This lab must stay on an isolated guest origin; it never seeds the user's app library.
 if (location.hostname !== '127.0.0.1') throw new Error('Open this sample lab on http://127.0.0.1:3000');
@@ -53,7 +54,7 @@ function seed(count) {
     ];
     state.libraryOrder = []; state.selectedSongIds.clear(); updateSelectionBar(); PlayerController.setPlaylist(state.playlist); home(); show('library');
 }
-window.appMainContext = { updateBoxCache: () => {}, renderSongGrid: home };
+Object.assign(appMainContext, { updateBoxCache: () => {}, renderSongGrid: home });
 for (const button of document.querySelectorAll('[data-count]')) button.addEventListener('click', () => seed(Number(button.dataset.count)));
 document.getElementById('lab-edit').addEventListener('click', () => { renderEditGrid(); setupSelectionBox(); show('edit'); });
 document.getElementById('lab-done').addEventListener('click', () => { closeEditBoxExpansion(); state.selectedSongIds.clear(); updateSelectionBar(); home(); show('library'); });

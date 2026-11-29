@@ -14,12 +14,6 @@ export class ThreeConcertLights {
             });
             const mesh = new THREE.Mesh(this.geometry, material); mesh.renderOrder = 10; this.group.add(mesh); return mesh;
         });
-        const laserMaterial = new THREE.MeshBasicMaterial({ color: 0x00e5ff, transparent: true, opacity: 0.7, blending: THREE.AdditiveBlending, depthTest: false, depthWrite: false });
-        this.laserGeometry = new THREE.CylinderGeometry(0.007, 0.007, 1, 6);
-        this.lasers = Array.from({ length: 8 }, () => {
-            const mesh = new THREE.Mesh(this.laserGeometry, laserMaterial.clone()); mesh.renderOrder = 20; this.group.add(mesh); return mesh;
-        });
-        laserMaterial.dispose();
         this.start = new THREE.Vector3(); this.end = new THREE.Vector3(); this.direction = new THREE.Vector3(); this.up = new THREE.Vector3(0, 1, 0);
     }
 
@@ -42,19 +36,11 @@ export class ThreeConcertLights {
             beam.material.uniforms.strength.value = 0.2 + intensity * 0.18;
             beam.material.uniforms.time.value = motionTime;
         });
-        this.lasers.forEach((laser, i) => {
-            const side = i % 2 ? 1 : -1;
-            this.start.set(side * width * 0.43, -height * 0.45, 0.3);
-            this.end.set(Math.sin(motionTime * 0.65 + i * 0.4) * width * 0.7, height * 0.6, -1);
-            this.aim(laser, this.start, this.end);
-            laser.material.color.copy(colors[i % 4]);
-            laser.material.opacity = Math.max(0, intensity - 0.16) * 0.8;
-        });
     }
 
     dispose() {
-        this.geometry.dispose(); this.laserGeometry.dispose();
-        this.beams.forEach(mesh => mesh.material.dispose()); this.lasers.forEach(mesh => mesh.material.dispose());
+        this.geometry.dispose();
+        this.beams.forEach(mesh => mesh.material.dispose());
         this.group.removeFromParent();
     }
 }

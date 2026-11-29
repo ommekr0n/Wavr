@@ -7,6 +7,7 @@
 import { parseLyrics } from '../../modules/lyric-parser.js';
 import { renderEmojis } from './EmojiRenderer.js';
 import { EnhancedWordHighlighter } from './EnhancedWordHighlighter.js';
+import { preventOrphanWords } from './LyricTextLayout.js';
 import { LyricTimeline } from './LyricTimeline.js';
 import { LyricListFocus } from './LyricListFocus.js';
 import { LyricReleaseController } from './LyricReleaseController.js';
@@ -82,30 +83,6 @@ export function wrapEmojis(text, mode = 'normal') {
     }
     // For angelic & normal: return raw text (Twemoji will parse emoji directly in DOM)
     return text;
-}
-
-function preventOrphanWords(text) {
-    if (!text) return '';
-
-    let processedText = text.replace(/([^\n(]*?)\s*\(([^)]*)\)\s*([.,;:!?]?)\s*/g, (match, before, inside, punc) => {
-        const parenthesisText = `(${inside})`;
-        if (parenthesisText.length > 3) {
-            const cleanBefore = before.trim() + (punc ? punc : '');
-            return cleanBefore + '\n' + parenthesisText + '\n';
-        }
-        return before + ' ' + parenthesisText + (punc ? punc : '') + ' ';
-    });
-    processedText = processedText.replace(/\n+/g, '\n').trim();
-
-    const lines = processedText.split('\n');
-    const processedLines = lines.map(line => {
-        const words = line.trim().split(/ +/);
-        if (words.length <= 3) return line;
-        const lastWords = words.splice(-3).join('\u00A0');
-        return words.join(' ') + ' ' + lastWords;
-    });
-
-    return processedLines.join('\n');
 }
 
 
@@ -194,7 +171,7 @@ export const LyricEngine = {
 
                 lineEl.innerHTML = htmlContent;
             } else {
-                let htmlText = preventOrphanWords(escapeLyricText(lyric.text ?? ''));
+                let htmlText = preventOrphanWords(escapeLyricText(lyric.text ?? ''), { splitLongLines: false });
                 htmlText = wrapEmojis(htmlText, 'normal');
                 htmlText = htmlText.replace(/\n\([^)]*\)(\n)?/g, (match) => {
                     const cleanMatch = match.replace(/\n/g, '');

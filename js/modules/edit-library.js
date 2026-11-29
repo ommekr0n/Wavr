@@ -14,6 +14,7 @@ import {
 } from '../shared/EditLibraryState.js';
 
 // ── Feature modules ───────────────────────────────────────────────────────────
+import { appMainContext, appEditLibraryContext } from '../shared/AppContext.js';
 import { renderEditGrid }                   from '../features/library/EditGridRenderer.js';
 import { setupSelectionBox, updateSelectionBar } from '../features/library/SelectionManager.js';
 import { setupDragAndDrop }                 from '../features/library/DragDropEngine.js';
@@ -61,7 +62,7 @@ export function initSettings() {
     if (btnRepairLibrary) {
         btnRepairLibrary.addEventListener('click', async () => {
             try {
-                window.appMainContext?.showToast?.('Library successfully synced!');
+                appMainContext.showToast?.('Library successfully synced!');
                 setTimeout(() => window.location.reload(), 800);
             } catch (err) {
                 console.error('Sync failed:', err);
@@ -101,10 +102,10 @@ export async function initEditLibrary(mainPlaylist, onDone) {
 
     // ── Enter Edit Library (Instant zero-lag switch) ───────────────────────────
     btnEditLibrary?.addEventListener('click', () => {
-        window.appMainContext?.stopPlaybackForEdit?.() ?? document.getElementById('mini-player')?.classList.add('hidden');
+        appMainContext?.stopPlaybackForEdit?.() ?? document.getElementById('mini-player')?.classList.add('hidden');
 
-        if (window.appMainContext?.getPlaylist) {
-            setPlaylist([...window.appMainContext.getPlaylist()]);
+        if (appMainContext?.getPlaylist) {
+            setPlaylist([...appMainContext.getPlaylist()]);
         }
         loadFromStorage();
 
@@ -135,7 +136,7 @@ export async function initEditLibrary(mainPlaylist, onDone) {
         persistAll();
         state.selectedSongIds.clear();
         updateSelectionBar();
-        window.appMainContext?.updateBoxCache?.(
+        appMainContext?.updateBoxCache?.(
             [...state.vinylBoxes],
             [...state.libraryOrder]
         );
@@ -160,15 +161,15 @@ export async function initEditLibrary(mainPlaylist, onDone) {
 
     document.addEventListener('wavr:libraryChanged', async () => {
         await loadFromStorage();
-        if (window.appMainContext?.getPlaylist) {
-            setPlaylist([...window.appMainContext.getPlaylist()]);
+        if (appMainContext?.getPlaylist) {
+            setPlaylist([...appMainContext.getPlaylist()]);
         }
         const editView = document.getElementById('edit-library-view');
         if (editView && !editView.classList.contains('hidden')) renderEditGrid();
     });
 
     // ── Context bridge for external modules ───────────────────────────────────
-    window.appEditLibraryContext = {
+    Object.assign(appEditLibraryContext, {
         renderEditGrid,
         syncBoxes: (updatedBoxes) => {
             state.vinylBoxes = updatedBoxes;
@@ -184,5 +185,5 @@ export async function initEditLibrary(mainPlaylist, onDone) {
                 if (newCard) toggleEditBoxExpansion(newCard, expandedBoxId);
             }
         }
-    };
+    });
 }

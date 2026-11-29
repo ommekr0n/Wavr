@@ -218,6 +218,8 @@ test('JS interactive keyboard accessibility & aria-label updates are wired with 
     const trackTransitionJs = read('js/features/player/TrackTransitionController.js');
     const toastServiceJs = read('js/modules/toast-service.js');
     const libraryModalsJs = read('js/features/library/LibraryModals.js');
+    const libraryBoxModalsJs = read('js/features/library/LibraryBoxModals.js');
+    const trackEditValidationJs = read('js/features/library/TrackEditValidation.js');
     const modalA11yJs = read('js/features/navigation/ModalA11yController.js');
 
     assert.match(miniPlayerJs, /miniLeft\.addEventListener\('keydown'/);
@@ -225,13 +227,15 @@ test('JS interactive keyboard accessibility & aria-label updates are wired with 
     assert.match(lyricEngineJs, /lineEl\.setAttribute\('tabindex',\s*'0'\)/);
     assert.match(playerEventBindingsJs, /lyricsList\.addEventListener\('keydown'/);
     assert.match(mainJs, /initModalA11y\(\)/);
-    assert.match(libraryModalsJs, /aria-label="Add \$\{escapeHtml\(song\.title\)\} to box"/);
+    assert.match(libraryBoxModalsJs, /aria-label="Add \$\{escapeHtml\(song\.title\)\} to box"/);
 
     for (const [name, src] of [
         ['ModalA11yController.js', modalA11yJs],
         ['MiniPlayerController.js', miniPlayerJs],
         ['LyricEngine.js', lyricEngineJs],
         ['LibraryModals.js', libraryModalsJs],
+        ['LibraryBoxModals.js', libraryBoxModalsJs],
+        ['TrackEditValidation.js', trackEditValidationJs],
         ['main.js', mainJs],
         ['PlayerEventBindings.js', playerEventBindingsJs],
         ['TrackTransitionController.js', trackTransitionJs],

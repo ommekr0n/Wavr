@@ -15,6 +15,7 @@ import { RendererViewport } from '../../core/rendering/three/RendererViewport.js
 import { GraphicsWarmup } from '../../core/rendering/three/GraphicsWarmup.js';
 import { PlayerIntroPreparation } from '../../core/rendering/three/PlayerIntroPreparation.js';
 import { renderPixelRatio } from '../../core/rendering/three/RenderResolution.js';
+import { StageMotionBlur } from '../../core/rendering/three/StageMotionBlur.js';
 
 /** Owns one GPU context and the lifecycle of Wavr's separate render modules. */
 export class ThreeRendererController {
@@ -37,6 +38,7 @@ export class ThreeRendererController {
         this.atelier = new ThreeChromaticAtelier();
         this.sleeve = new ThreeLivingSleeve(this.textures, this.invalidate, this.surfaces.pointer);
         this.stage = new ThreeConcertStage();
+        this.motionBlur = new StageMotionBlur();
         this.vinyl = new ThreeAngelicVinyl(this.textures, this.invalidate);
         this.butterflies = new ThreeAngelicButterflies(this.textures, this.invalidate);
         this.audio = document.getElementById('audio-player');
@@ -124,7 +126,7 @@ export class ThreeRendererController {
         const shown = id => !document.getElementById(id).classList.contains('hidden');
         const mode = shown('nostalgia-view') ? 'nostalgia' : shown('cinematic-view') ? 'cinematic' : shown('angelic-view') ? 'angelic' : shown('edit-library-view') ? 'edit' : shown('player-view') && document.getElementById('player-view').classList.contains('player-active') ? 'player' : 'library';
         if (mode === this.mode) return;
-        if (this.mode === 'cinematic') this.stage.fire.reset();
+        if (this.mode === 'cinematic') { this.stage.fire.reset(); this.motionBlur.release(); }
         if (this.mode === 'library' || this.mode === 'edit') this.surfaces.suspend();
         if (this.mode === 'angelic') this.butterflies.clear();
         if (mode !== 'player') {
@@ -175,11 +177,13 @@ export class ThreeRendererController {
         this.stats.resetSampling();
         if (this.mode === 'nostalgia') return;
         this.width = innerWidth; this.height = innerHeight;
-        const ratio = renderPixelRatio(this.width, this.height, devicePixelRatio);
+        const baseRatio = renderPixelRatio(this.width, this.height, devicePixelRatio);
+        const ratio = this.mode === 'cinematic' ? Math.min(baseRatio, 0.55) : baseRatio;
         const modules = this.mode === 'cinematic' ? [this.stage]
             : this.mode === 'angelic' ? [this.vinyl, this.butterflies]
             : this.mode === 'player' ? [this.atelier, this.sleeve, this.tear] : [this.surfaces];
         this.viewport.sync(this.renderer, this.width, this.height, ratio, modules);
+        if (this.mode === 'cinematic') this.motionBlur.resize(this.width, this.height, ratio);
         // A returning sleeve needs fresh DOM coordinates even when its camera is unchanged.
         if (this.mode === 'player') this.sleeve.dirty = true;
         this.invalidate();
@@ -199,7 +203,12 @@ export class ThreeRendererController {
         if (this.mode === 'cinematic') {
             this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.toneMappingExposure = 1.3;
             this.stage.update(dt, this.time, state, this.colors, this.reducedMotion);
-            this.renderer.render(this.stage.scene, this.stage.camera);
+            if (playing && !this.reducedMotion) {
+                this.motionBlur.render(this.renderer, this.stage.scene, this.stage.camera, dt);
+            } else {
+                this.motionBlur.primed = false;
+                this.renderer.render(this.stage.scene, this.stage.camera);
+            }
         } else if (this.mode === 'angelic') {
             this.renderer.toneMapping = THREE.NoToneMapping;
             this.vinyl.update(dt, playing, this.reducedMotion); this.butterflies.update(now, this.colors, this.reducedMotion);
@@ -229,7 +238,7 @@ export class ThreeRendererController {
     dispose() {
         this.warmup?.dispose();
         this.setEnabled(false); this.abort.abort(); this.viewObserver.disconnect(); this.unregister();
-        for (const module of [this.surfaces, this.stage, this.vinyl, this.butterflies, this.atelier, this.sleeve, this.tear, this.textures]) module.dispose();
+        for (const module of [this.surfaces, this.stage, this.motionBlur, this.vinyl, this.butterflies, this.atelier, this.sleeve, this.tear, this.textures]) module.dispose();
         this.renderer.dispose(); this.renderer.domElement.remove();
         this.stats.dispose();
     }

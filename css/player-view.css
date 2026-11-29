@@ -62,9 +62,9 @@
 /* Mouse Idle Auto-Hide — Entire Top Header Fades Simultaneously */
 body.user-idle .app-header,
 .app-header.header-hidden {
-    opacity: 0 !important;
-    transform: translateY(-10px) !important;
-    pointer-events: none !important;
+    opacity: 0;
+    transform: translateY(-10px);
+    pointer-events: none;
 }
 
 body.user-idle,
@@ -583,15 +583,15 @@ img.lyric-emoji--normal {
 
 /* Active Sung Word: Bright White 100% + Clean Cover Art Accent Halo */
 .am-lyric-line.active .lyric-word.word-active {
-    color: #ffffff !important;
+    color: #ffffff;
     text-shadow: 0 0 12px #ffffff,
                  0 0 24px var(--accent-color, #00e5ff),
-                 0 1px 4px rgba(0, 0, 0, 0.4) !important;
+                 0 1px 4px rgba(0, 0, 0, 0.4);
 }
 
 /* Past Sung Words: Solid Bright White 100% + Soft Ambient Glow */
 .am-lyric-line.active .lyric-word.word-past {
-    color: #ffffff !important;
+    color: #ffffff;
     text-shadow: 0 0 10px rgba(255, 255, 255, 0.65), 0 1px 4px rgba(0, 0, 0, 0.3);
 }
 
@@ -626,7 +626,7 @@ img.lyric-emoji--normal {
 
 .am-lyric-line.active .lyric-parenthesis-row .lyric-word.word-active,
 .am-lyric-line.active .lyric-parenthesis-row .lyric-word.word-past {
-    color: rgba(255, 255, 255, 0.95) !important;
+    color: rgba(255, 255, 255, 0.95);
     text-shadow: 0 0 8px rgba(255, 255, 255, 0.6);
 }
 
@@ -637,6 +637,6 @@ img.lyric-emoji--normal {
 
 .am-lyric-line.active .lyric-parenthesis-word.word-active,
 .am-lyric-line.active .lyric-parenthesis-word.word-past {
-    color: rgba(255, 255, 255, 0.85) !important;
+    color: rgba(255, 255, 255, 0.85);
     opacity: 0.85;
 }

@@ -5,6 +5,7 @@
 import { state, persistBoxes, persistOrder } from '../../shared/EditLibraryState.js';
 import { renderEditGrid } from './EditGridRenderer.js';
 import { closeEditBoxExpansion } from './BoxExpansion.js';
+import { appMainContext } from '../../shared/AppContext.js';
 
 // ── Module-level state ────────────────────────────────────────────────────────
 let pendingSongIds = [];
@@ -67,7 +68,7 @@ export function setupPlaylistNamingModal() {
         // Save & render instantly
         persistBoxes();
         renderEditGrid();
-        if (window.appMainContext?.renderSongGrid) window.appMainContext.renderSongGrid();
+        if (appMainContext?.renderSongGrid) appMainContext.renderSongGrid();
 
         _isNamingSubmitting = false;
     });
@@ -158,9 +159,9 @@ export function setupDeleteBoxModal() {
 
         // Pure Cloud Architecture - vinyl boxes persisted via Supabase Cloud DB
 
-        if (window.appMainContext?.updateBoxCache) {
-            window.appMainContext.updateBoxCache([...state.vinylBoxes], [...state.libraryOrder]);
-            if (window.appMainContext.renderSongGrid) window.appMainContext.renderSongGrid();
+        if (appMainContext?.updateBoxCache) {
+            appMainContext.updateBoxCache([...state.vinylBoxes], [...state.libraryOrder]);
+            if (appMainContext.renderSongGrid) appMainContext.renderSongGrid();
         }
 
         closeEditBoxExpansion();

@@ -204,28 +204,36 @@ test('recorder guards missing MediaRecorder, cleans up stream on MediaRecorder f
 
 // ── 4. UploadHandler.js, LibraryModals.js, SongCardDropHandler.js ─────────────
 test('UploadHandler, LibraryModals, and SongCardDropHandler enforce submit locks, file validation, and blob URL cleanup', () => {
+    const constraintsSrc = readFileSync(path.join(rootDir, 'js/modules/media-constraints.js'), 'utf8');
+    assert.match(constraintsSrc, /MAX_UPLOAD_AUDIO_BYTES\s*=\s*35 \* 1024 \* 1024/);
+    assert.match(constraintsSrc, /MAX_EDIT_AUDIO_BYTES\s*=\s*100 \* 1024 \* 1024/);
+    assert.match(constraintsSrc, /MAX_COVER_IMAGE_BYTES\s*=\s*15 \* 1024 \* 1024/);
+    assert.match(constraintsSrc, /MAX_LRC_BYTES\s*=\s*2 \* 1024 \* 1024/);
+    assert.match(constraintsSrc, /MAX_TOTAL_QUOTA_BYTES\s*=\s*500 \* 1024 \* 1024/);
+
     const uploadSrc = readFileSync(path.join(rootDir, 'js/features/library/UploadHandler.js'), 'utf8');
     assert.match(uploadSrc, /let isUploading = false;/);
     assert.match(uploadSrc, /if \(isUploading\) return;/);
-    assert.match(uploadSrc, /MAX_COVER_FILE_BYTES = 15 \* 1024 \* 1024/);
-    assert.match(uploadSrc, /MAX_LRC_FILE_BYTES = 2 \* 1024 \* 1024/);
+    assert.match(uploadSrc, /MAX_COVER_IMAGE_BYTES/);
+    assert.match(uploadSrc, /MAX_LRC_BYTES/);
     assert.match(uploadSrc, /audioFile\.size \+ \(coverFile \? coverFile\.size : 0\)/);
     assert.match(uploadSrc, /coverFile\.type !== 'image\/svg\+xml'/);
     assert.match(uploadSrc, /URL\.revokeObjectURL\(tempAudioBlobUrl\)/);
     assert.match(uploadSrc, /URL\.revokeObjectURL\(tempCoverBlobUrl\)/);
 
     const modalsSrc = readFileSync(path.join(rootDir, 'js/features/library/LibraryModals.js'), 'utf8');
+    const editValidationSrc = readFileSync(path.join(rootDir, 'js/features/library/TrackEditValidation.js'), 'utf8');
     assert.match(modalsSrc, /let isEditing = false;/);
     assert.match(modalsSrc, /if \(isEditing\) return;/);
-    assert.match(modalsSrc, /MAX_EDIT_AUDIO_BYTES = 100 \* 1024 \* 1024/);
-    assert.match(modalsSrc, /MAX_EDIT_COVER_BYTES = 15 \* 1024 \* 1024/);
-    assert.match(modalsSrc, /MAX_EDIT_LRC_BYTES = 2 \* 1024 \* 1024/);
-    assert.match(modalsSrc, /coverFile\.type !== 'image\/svg\+xml'/);
+    assert.match(editValidationSrc, /MAX_EDIT_AUDIO_BYTES/);
+    assert.match(editValidationSrc, /MAX_COVER_IMAGE_BYTES/);
+    assert.match(editValidationSrc, /MAX_LRC_BYTES/);
+    assert.match(editValidationSrc, /coverFile\.type !== 'image\/svg\+xml'/);
     assert.match(modalsSrc, /song\.url = resolvedAudioUrl;\s*if \(_getCurrentTrackIndex\(\) === idx\) \{\s*const wasPlaying = _getIsPlaying\(\);\s*_loadTrack\(idx\);\s*if \(wasPlaying\) _playAudio\(\);\s*\}\s*if \(tempAudioBlobUrl && resolvedAudioUrl !== tempAudioBlobUrl\) \{\s*URL\.revokeObjectURL\(tempAudioBlobUrl\);/);
     assert.match(modalsSrc, /URL\.revokeObjectURL\(tempCoverBlobUrl\)/);
 
     const dropSrc = readFileSync(path.join(rootDir, 'js/features/library/SongCardDropHandler.js'), 'utf8');
-    assert.match(dropSrc, /MAX_COVER_IMAGE_BYTES = 15 \* 1024 \* 1024/);
+    assert.match(dropSrc, /MAX_COVER_IMAGE_BYTES/);
     assert.match(dropSrc, /if \(track\.url && track\.url\.startsWith\('blob:'\)\) \{\s*URL\.revokeObjectURL\(track\.url\);/);
 });
 
@@ -407,10 +415,10 @@ test('EditLibraryState discards stale async cloud preferences after a local muta
 
 // ── 8. LibraryModals delete scrub, openAddSongsModal sync & HomeGridRenderer ──
 test('Deleting a song scrubs vinylBoxes/libraryOrder, HomeGridRenderer uses boxSongs.length, and openAddSongsModal syncs', () => {
-    const modalsSrc = readFileSync(path.join(rootDir, 'js/features/library/LibraryModals.js'), 'utf8');
-    assert.match(modalsSrc, /box\.songIds\.filter\(\(id\)\s*=>\s*id !== song\.id\)/);
-    assert.match(modalsSrc, /setCachedLibraryOrder\(currentOrder\.filter\(\(id\)\s*=>\s*id !== song\.id\)\)/);
-    assert.match(modalsSrc, /_setCachedVinylBoxes\(currentVinylBoxesArray\);\s*if\s*\(_saveLibraryToDB\)\s*_saveLibraryToDB\(\);/);
+    const boxModalsSrc = readFileSync(path.join(rootDir, 'js/features/library/LibraryBoxModals.js'), 'utf8');
+    assert.match(boxModalsSrc, /box\.songIds\.filter\(\(id\)\s*=>\s*id !== songId\)/);
+    assert.match(boxModalsSrc, /setCachedLibraryOrder\(currentOrder\.filter\(\(id\)\s*=>\s*id !== songId\)\)/);
+    assert.match(boxModalsSrc, /setCachedVinylBoxes\(currentVinylBoxesArray\);\s*if\s*\(saveLibraryToDB\)\s*saveLibraryToDB\(\);/);
 
     const gridSrc = readFileSync(path.join(rootDir, 'js/features/library/HomeGridRenderer.js'), 'utf8');
     assert.match(gridSrc, /\$\{boxSongs\.length\} Tracks/);
@@ -472,7 +480,11 @@ test('Modified Task 4 files contain zero console.log calls', () => {
         'js/modules/recorder.js',
         'js/features/library/UploadHandler.js',
         'js/features/library/LibraryModals.js',
+        'js/features/library/LibraryBoxModals.js',
+        'js/features/library/TrackEditValidation.js',
+        'js/features/library/BoxExpansion.js',
         'js/features/library/SongCardDropHandler.js',
+        'js/modules/media-constraints.js',
         'js/features/navigation/GlobalKeyHandlers.js',
         'js/features/splash/TutorialDismissal.js',
         'js/features/library/SelectionManager.js',

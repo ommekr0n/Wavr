@@ -10,6 +10,7 @@ import { prepareLibraryDragGhost, releaseLibraryDragGhost } from './LibraryDragB
 import { animateLibraryInsertion } from './LibraryInsertionMotion.js';
 import { getLibraryDraggedSongIds, settleLibraryDraggedGroup } from './LibraryDragSelection.js';
 import { armLibraryDragCancellation } from './LibraryDragCancellation.js';
+import { appMainContext } from '../../shared/AppContext.js';
 
 // ── FLIP reorder animation ────────────────────────────────────────────────────
 export function reorderFLIP(editGrid, draggingElement, nextSibling) {
@@ -193,10 +194,10 @@ export function setupDragAndDrop() {
 
             if (droppedIntoBox) {
                 renderEditGrid();
-                if (window.appMainContext?.updateBoxCache) {
-                    window.appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
+                if (appMainContext?.updateBoxCache) {
+                    appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
                 }
-                if (window.appMainContext?.renderSongGrid) window.appMainContext.renderSongGrid();
+                if (appMainContext?.renderSongGrid) appMainContext.renderSongGrid();
             } else {
                 settleLibraryDraggedGroup(editGrid, card, draggedSongIds, originalOrder);
                 const currentCards = [...editGrid.querySelectorAll(':scope > .song-card')];
@@ -231,10 +232,10 @@ export function setupDragAndDrop() {
                     closeEditBoxExpansion();
                     renderEditGrid();
 
-                    if (window.appMainContext?.updateBoxCache) {
-                        window.appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
+                    if (appMainContext?.updateBoxCache) {
+                        appMainContext.updateBoxCache([...state.vinylBoxes], state.libraryOrder);
                     }
-                    if (window.appMainContext?.renderSongGrid) window.appMainContext.renderSongGrid();
+                    if (appMainContext?.renderSongGrid) appMainContext.renderSongGrid();
                 }
             }
         } catch (err) {

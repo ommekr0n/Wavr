@@ -474,8 +474,10 @@ test('index.html enforces no-referrer, Yomogi @font-face restricts unicode-range
     assert.match(uploadHandlerSrc, /submitBtn\.textContent = originalBtnText/);
 
     const libraryModalsSrc = fs.readFileSync(path.join(rootDir, 'js/features/library/LibraryModals.js'), 'utf8');
-    assert.match(libraryModalsSrc, /verifyAudioFileSignature\(audioFile\)/);
-    assert.match(libraryModalsSrc, /verifyImageFileSignature\(coverFile\)/);
+    const trackEditValidationSrc = fs.readFileSync(path.join(rootDir, 'js/features/library/TrackEditValidation.js'), 'utf8');
+    assert.match(trackEditValidationSrc, /verifyAudioFileSignature\(audioFile\)/);
+    assert.match(trackEditValidationSrc, /verifyImageFileSignature\(coverFile\)/);
+    assert.match(libraryModalsSrc, /verifyEditTrackSignatures/);
     assert.match(libraryModalsSrc, /setEditStage\('Verifying files\.\.\.'\)/);
     assert.match(libraryModalsSrc, /setEditStage\('Uploading media\.\.\.'\)/);
     assert.match(libraryModalsSrc, /setEditStage\('Saving changes\.\.\.'\)/);
