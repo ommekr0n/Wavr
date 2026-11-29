@@ -4,6 +4,7 @@
  */
 
 import { searchLRCLIB, autoSelectBestMatch, openLrcPickerModal } from '../../modules/lrc-fetcher.js';
+import { censorLrcText } from '../../modules/profanity-filter.js';
 import { verifyAudioFileSignature, verifyImageFileSignature } from '../../modules/file-signature.js';
 import {
     ALLOWED_AUDIO_EXTS,
@@ -245,7 +246,7 @@ export async function applyLocalTrackEdits(
     }
 
     if (lrcFile || pendingLrc) {
-        song.lyrics = lrcFile ? await readTextFile(lrcFile) : pendingLrc;
+        song.lyrics = censorLrcText(lrcFile ? await readTextFile(lrcFile) : pendingLrc);
         if (parseLyrics && getCurrentTrackIndex() === idx) parseLyrics(song.lyrics);
     }
 }

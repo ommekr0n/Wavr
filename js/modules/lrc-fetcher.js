@@ -3,6 +3,7 @@
  */
 
 import { escapeHtml } from './safe-html.js';
+import { censorLrcText, censorProfanity } from './profanity-filter.js';
 
 const LRCLIB_TIMEOUT_MS = 8000;
 
@@ -38,7 +39,7 @@ export async function searchLRCLIB(title, artist) {
         if (getRes.ok) {
             const data = await getRes.json();
             if (data && data.syncedLyrics && data.syncedLyrics.trim()) {
-                results.push(data);
+                results.push({ ...data, syncedLyrics: censorLrcText(data.syncedLyrics) });
             }
         }
     } catch (err) {
@@ -55,7 +56,7 @@ export async function searchLRCLIB(title, artist) {
                 searchData.forEach(item => {
                     if (item && item.syncedLyrics && item.syncedLyrics.trim()) {
                         if (!results.some(r => r.id === item.id)) {
-                            results.push(item);
+                            results.push({ ...item, syncedLyrics: censorLrcText(item.syncedLyrics) });
                         }
                     }
                 });
@@ -95,7 +96,7 @@ export function autoSelectBestMatch(results, targetDuration) {
 }
 
 export function createLrcBlob(syncedLyricsText) {
-    return new Blob([syncedLyricsText], { type: 'text/plain;charset=utf-8' });
+    return new Blob([censorLrcText(syncedLyricsText)], { type: 'text/plain;charset=utf-8' });
 }
 
 /**
@@ -114,7 +115,7 @@ export function getLrcPreviewSnippet(lrcText) {
             if (textLines.length >= 2) break;
         }
     }
-    return textLines.join(' / ');
+    return censorProfanity(textLines.join(' / '));
 }
 
 /**

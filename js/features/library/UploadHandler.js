@@ -6,6 +6,7 @@ import coverImgUrl from '../../../assets/images/cover.png';
 import { PlayerController } from '../player/PlayerController.js';
 import { saveLibraryToDB, renderSongGrid } from './HomeGridRenderer.js';
 import { searchLRCLIB, autoSelectBestMatch, createLrcBlob, openLrcPickerModal } from '../../modules/lrc-fetcher.js';
+import { censorLrcText } from '../../modules/profanity-filter.js';
 import { SupabaseService } from '../../services/SupabaseService.js';
 import { verifyAudioFileSignature, verifyImageFileSignature } from '../../modules/file-signature.js';
 import {
@@ -313,7 +314,7 @@ export function setupUploadHandler({ uploadModal, uploadForm, uploadAudio, uploa
             }
 
             showToast('Uploading to Supabase Cloud Vault...', 'info');
-            const lrcText = lrcFile ? await readTextFile(lrcFile) : '';
+            const lrcText = lrcFile ? censorLrcText(await readTextFile(lrcFile)) : '';
             const uploaded = await uploadTrackAssetsToCloud({
                 audioFile, coverFile, title, artist, lrcText, isCloudConfigured, currentUser, setUploadStage
             });

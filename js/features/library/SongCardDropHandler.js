@@ -6,9 +6,10 @@
 import { saveLibraryToDB } from './HomeGridRenderer.js';
 import { verifyAudioFileSignature, verifyImageFileSignature } from '../../modules/file-signature.js';
 import { MAX_COVER_IMAGE_BYTES } from '../../modules/media-constraints.js';
+import { censorLrcText } from '../../modules/profanity-filter.js';
 
 async function applyDroppedLyrics(file, track, isCurrentPlaying, { LyricEngine, lyricsList, angelicTextContainer, cinematicTextContainer, updateProgress, showToast }) {
-    const text = await file.text();
+    const text = censorLrcText(await file.text());
     track.lyrics = text;
     saveLibraryToDB();
 

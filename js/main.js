@@ -9,6 +9,7 @@ import { createRenderLoop } from './core/RenderLoop.js';
 import { PlaybackEngine } from './core/PlaybackEngine.js';
 import { queueManager } from './core/QueueManager.js';
 import { SupabaseService } from './services/SupabaseService.js';
+import { censorLrcText } from './modules/profanity-filter.js';
 import { createMediaPlaybackGate } from './features/vault/MediaPlaybackGate.js';
 import { initMediaUrlLifecycle } from './features/vault/MediaUrlLifecycle.js';
 import './floral-templates.js';
@@ -146,7 +147,7 @@ async function initHome() {
             const cloudTracks = await SupabaseService.fetchUserTracks();
             if (cloudTracks?.length > 0) {
                 PlayerController.setPlaylist(cloudTracks.map((song) => ({
-                    id: song.id, title: song.title, artist: song.artist, lyrics: song.lrc_text || '',
+                    id: song.id, title: song.title, artist: song.artist, lyrics: song.lrc_text ? censorLrcText(song.lrc_text) : '',
                     drift: 1.0, url: song.audio_url, cover: song.cover_url || coverImgUrl
                 })));
             }
