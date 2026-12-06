@@ -1,0 +1,184 @@
+/* App-Wide Dark Obsidian Atelier Context Menu */
+.wavr-context-menu {
+    position: fixed;
+    inset: 0 auto auto 0;
+    margin: 0;
+    padding: 6px;
+    min-width: 224px;
+    max-width: min(292px, calc(100vw - 20px));
+    color: #f3f1ec;
+    background: rgba(18, 20, 26, 0.9);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 14px;
+    box-shadow:
+        0 22px 60px rgba(0, 0, 0, 0.72),
+        0 2px 10px rgba(0, 0, 0, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    backdrop-filter: blur(20px) saturate(140%);
+    -webkit-backdrop-filter: blur(20px) saturate(140%);
+    z-index: 2147483640;
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.95);
+    transition: opacity 0.14s ease, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
+    user-select: none;
+}
+
+.wavr-context-menu[data-origin="tl"] { transform-origin: top left; }
+.wavr-context-menu[data-origin="tr"] { transform-origin: top right; }
+.wavr-context-menu[data-origin="bl"] { transform-origin: bottom left; }
+.wavr-context-menu[data-origin="br"] { transform-origin: bottom right; }
+
+.wavr-context-menu.is-open {
+    opacity: 1;
+    pointer-events: auto;
+    transform: scale(1);
+}
+
+.wavr-cm-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 10px 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.wavr-cm-thumb {
+    width: 34px;
+    height: 34px;
+    border-radius: 5px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.06);
+    box-shadow: 0 3px 8px rgba(0, 0, 0, 0.45);
+}
+
+.wavr-cm-thumb:not([src]),
+.wavr-cm-thumb[src=""] {
+    display: none;
+}
+
+.wavr-cm-swatch {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.wavr-cm-meta {
+    min-width: 0;
+    flex: 1;
+}
+
+.wavr-cm-title {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #f6f4ef;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wavr-cm-subtitle {
+    margin-top: 2px;
+    font-size: 11px;
+    line-height: 1.2;
+    color: rgba(236, 233, 226, 0.64);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wavr-cm-list {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.wavr-cm-separator {
+    height: 1px;
+    margin: 4px 8px;
+    background: rgba(255, 255, 255, 0.07);
+}
+
+.wavr-cm-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(243, 241, 236, 0.9);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.25;
+    text-align: left;
+    transition: background-color 0.1s ease, color 0.1s ease;
+}
+
+.wavr-cm-item:hover:not(:disabled),
+.wavr-cm-item:focus-visible:not(:disabled) {
+    background: rgba(255, 255, 255, 0.09);
+    color: #ffffff;
+    outline: none;
+}
+
+.wavr-cm-item.is-active {
+    color: var(--accent-color, #00E5FF);
+}
+
+.wavr-cm-item.is-danger {
+    color: #ff7b82;
+}
+
+.wavr-cm-item.is-danger:hover:not(:disabled),
+.wavr-cm-item.is-danger:focus-visible:not(:disabled) {
+    background: rgba(255, 82, 96, 0.14);
+    color: #ff989d;
+}
+
+.wavr-cm-item:disabled {
+    opacity: 0.36;
+}
+
+.wavr-cm-icon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: 0.86;
+}
+
+.wavr-cm-label {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wavr-cm-shortcut {
+    margin-left: auto;
+    padding: 2px 5px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: rgba(236, 233, 226, 0.62);
+    font-family: inherit;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    line-height: 1.1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .wavr-context-menu,
+    .wavr-cm-item {
+        transition: none;
+    }
+}

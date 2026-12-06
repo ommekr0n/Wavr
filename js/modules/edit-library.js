@@ -24,6 +24,7 @@ import {
     openEditBoxModal,
 }                                           from '../features/library/BoxModals.js';
 import { setupContextMenu }                 from '../features/library/SongContextMenu.js';
+import { initGridColumnControl }            from '../features/library/GridColumnController.js';
 import {
     closeEditBoxExpansion,
     toggleEditBoxExpansion,
@@ -41,10 +42,7 @@ export function initSettings() {
     const btnClose       = document.getElementById('btn-close-settings');
     const settingsModal  = document.getElementById('settings-modal');
 
-    const savedCols = localStorage.getItem('wavr_grid_columns') || '6';
-    document.documentElement.style.setProperty('--grid-columns', savedCols);
-    if (colRange) colRange.value     = savedCols;
-    if (colVal)   colVal.textContent = savedCols;
+    initGridColumnControl({ colRange, colVal });
 
     btnSettings?.addEventListener('click', () => settingsModal?.classList.remove('hidden'));
     btnClose   ?.addEventListener('click', () => settingsModal?.classList.add('hidden'));
@@ -68,15 +66,6 @@ export function initSettings() {
                 console.error('Sync failed:', err);
                 window.location.reload();
             }
-        });
-    }
-
-    if (colRange) {
-        colRange.addEventListener('input', (e) => {
-            const cols = e.target.value;
-            if (colVal) colVal.textContent = cols;
-            document.documentElement.style.setProperty('--grid-columns', cols);
-            localStorage.setItem('wavr_grid_columns', cols);
         });
     }
 }

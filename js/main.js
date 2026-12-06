@@ -36,14 +36,22 @@ import { createTrackTransitionController } from './features/player/TrackTransiti
 import { bindPlayerEvents } from './features/player/PlayerEventBindings.js';
 import { initModalA11y } from './features/navigation/ModalA11yController.js';
 import { setupIdleAutoHide } from './features/navigation/IdleController.js';
+import { setupCustomCursor } from './features/navigation/CustomCursorController.js';
+import { setupAppContextMenu } from './features/navigation/AppContextMenuController.js';
 import { preloadAngelicAssets, preloadCinematicAssets } from './features/visualizer/AssetPreloader.js';
 import { runSplashBootstrapper } from './features/splash/AppBootstrapper.js';
 import { CloudSyncIndicator } from './features/vault/CloudSyncIndicator.js';
 import {
     renderSongGrid, saveLibraryToDB, updateBoxCache,
-    getCachedVinylBoxes, setCachedVinylBoxes, setCachedLibraryOrder
+    getCachedVinylBoxes, getCachedLibraryOrder, setCachedVinylBoxes, setCachedLibraryOrder
 } from './features/library/HomeGridRenderer.js';
-import { setupBoxExpansionListeners } from './features/library/HomeBoxExpansion.js';
+import { setupBoxExpansionListeners, closeBoxExpansion } from './features/library/HomeBoxExpansion.js';
+import { playLibraryTrack } from './features/library/LibraryTrackSelection.js';
+import { state as editLibraryState, clearSelection, persistBoxes } from './shared/EditLibraryState.js';
+import { updateSelectionBar } from './features/library/SelectionManager.js';
+import { renderEditGrid } from './features/library/EditGridRenderer.js';
+import { openPlaylistNamingModal, openEditBoxModal, showDeleteBoxModal } from './features/library/BoxModals.js';
+import { toggleEditBoxExpansion, closeEditBoxExpansion } from './features/library/BoxExpansion.js';
 import { attachParallax } from './features/visualizer/VisualFX.js';
 import { initSettings, initEditLibrary } from './modules/edit-library.js';
 import { BackgroundManager, clearStoredBackground } from './modules/background-manager.js';
@@ -120,8 +128,13 @@ playerNavigation = createPlayerViewNavigation({
     refreshProgress: trackTransition.updateProgress,
     setPlayerOpen: open => idleBridge.setPlayerOpen(open)
 });
+let customCursorCtrl = null;
+let appContextMenuCtrl = null;
 window.addEventListener('pagehide', event => {
-    if (!event.persisted) { playerNavigation.dispose(); renderLoop.dispose(); nostalgiaMode.dispose(); }
+    if (!event.persisted) {
+        playerNavigation.dispose(); renderLoop.dispose(); nostalgiaMode.dispose();
+        customCursorCtrl?.dispose(); appContextMenuCtrl?.dispose();
+    }
 });
 
 async function initHome() {
@@ -189,6 +202,27 @@ async function initHome() {
     BackgroundManager.init();
     setupEQController();
     setupIdleAutoHide();
+    customCursorCtrl = setupCustomCursor();
+    appContextMenuCtrl = setupAppContextMenu({
+        PlayerController,
+        playbackEngine,
+        queueManager,
+        trackTransition: { ...trackTransition, playLibrarySong: playLibraryTrack },
+        playerNavigation,
+        editLibrary: {
+            state: editLibraryState, clearSelection, updateSelectionBar, openPlaylistNamingModal,
+            openEditBoxModal, showDeleteBoxModal, toggleEditBoxExpansion, closeEditBoxExpansion,
+            renderEditGrid, persistBoxes
+        },
+        libraryModals: LibraryModals,
+        libraryBoxActions: {
+            getCachedVinylBoxes, getCachedLibraryOrder,
+            updateBoxCache: (boxes, order) => { updateBoxCache(boxes, order); },
+            renderGrid, closeBoxExpansion
+        },
+        showToast,
+        onOpen: () => customCursorCtrl?.promoteTopLayer?.()
+    });
     initEditLibrary(PlayerController.getPlaylist(), renderGrid);
 
     LibraryModals.init({

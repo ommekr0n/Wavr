@@ -24,10 +24,26 @@ export class LibraryVisibleItems {
         for (const node of this.nodes) if (!nodes.has(node)) { this.observer.unobserve(node); this.nodes.delete(node); this.visible.delete(node); }
         for (const node of nodes) if (!this.nodes.has(node)) {
             this.nodes.add(node);
-            const rect = node.getBoundingClientRect?.();
-            if (rect && rect.width && rect.bottom > Math.max(0, root?.top || 0) - 220 && rect.top < Math.min(globalThis.innerHeight, root?.bottom || globalThis.innerHeight) + 220 && rect.right > 0 && rect.left < globalThis.innerWidth) this.visible.add(node);
+            if (this.#isInViewport(node, root)) this.visible.add(node);
             this.observer.observe(node);
         }
+    }
+
+    /** Re-evaluate card visibility immediately after grid column or layout resizes. */
+    refreshViewport() {
+        const root = this.observer.root?.getBoundingClientRect?.();
+        for (const node of this.nodes) {
+            if (this.#isInViewport(node, root)) this.visible.add(node);
+            else this.visible.delete(node);
+        }
+    }
+
+    #isInViewport(node, root) {
+        const rect = node.getBoundingClientRect?.();
+        if (!rect || !rect.width) return false;
+        const minTop = Math.max(0, root?.top || 0) - 220;
+        const maxBottom = Math.min(globalThis.innerHeight, root?.bottom || globalThis.innerHeight) + 220;
+        return rect.bottom > minTop && rect.top < maxBottom && rect.right > 0 && rect.left < globalThis.innerWidth;
     }
 
     dispose() { this.observer.disconnect(); this.nodes.clear(); this.visible.clear(); }

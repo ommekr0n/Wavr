@@ -22,12 +22,17 @@ export class ThreeLibraryScene {
         this.scene.add(new THREE.AmbientLight(0xffffff, 1.5));
         const light = new THREE.DirectionalLight(0xffefdb, 2); light.position.set(-300, 400, 800); this.scene.add(light);
         this.scene.children.filter(object => object.isLight).forEach(object => object.layers.enableAll());
-        this.entries = new Map(); this.pointer = { x: -10000, y: -10000 }; this.mode = null; this.animating = false;
+        this.entries = new Map(); this.pointer = { x: -10000, y: -10000 }; this.mode = null; this.animating = false; this.resizingColumns = false;
         this.abort = new AbortController();
         document.addEventListener('wavr:librarydrag', event => {
             if (!this.bindings) return;
             const { source, ghost, end } = event.detail;
             if (end) this.drag.clear(); else this.drag.start(source, ghost);
+            this.markDirty();
+        }, { signal: this.abort.signal });
+        document.addEventListener('wavr:gridcolumns', event => {
+            this.resizingColumns = Boolean(event.detail?.preview);
+            this.bindings?.visibility?.refreshViewport?.();
             this.markDirty();
         }, { signal: this.abort.signal });
         document.addEventListener('pointerleave', () => { this.pointer.x = -10000; this.pointer.y = -10000; this.pointerKey = null; this.invalidate(); }, { signal: this.abort.signal });
@@ -62,13 +67,13 @@ export class ThreeLibraryScene {
         if (this.root && (this.root.contains(target) || target.contains(this.root))) { this.followLayoutUntil = performance.now() + 500; this.markDirty(); }
     }
 
-    create(record) {
-        const size = libraryArtworkTier(record.rect.width * (this.pixelRatio || 1), record.crate);
+    create(record, tierOverride = null) {
+        const size = tierOverride ?? libraryArtworkTier(record.rect.width * (this.pixelRatio || 1), record.crate);
         const leases = record.urls.map(url => this.budget.acquire(url, size));
         const model = record.crate ? new LibraryCrateModel(this.resources, leases, record.color) : new LibrarySleeveModel(this.resources, leases[0]);
         model.group.traverse(object => object.layers.set(record.tray ? 2 : 1));
         this.scene.add(model.group);
-        return { record, signature: `${size}:${record.color}:${record.urls.join('|')}`, model, leases, motion: new LibraryObjectMotion() };
+        return { record, tier: size, signature: `${size}:${record.color}:${record.urls.join('|')}`, model, leases, motion: new LibraryObjectMotion() };
     }
 
     update(dt, reducedMotion) {
@@ -87,10 +92,12 @@ export class ThreeLibraryScene {
             const record = this.bindings.byAnchor.get(anchor);
             if (!record?.rect?.width) continue;
             const card = record.card;
-            const signature = `${libraryArtworkTier(record.rect.width * (this.pixelRatio || 1), record.crate)}:${record.color}:${record.urls.join('|')}`;
+            const naturalTier = libraryArtworkTier(record.rect.width * (this.pixelRatio || 1), record.crate);
             let entry = this.entries.get(record.key);
+            const tier = (this.resizingColumns && entry?.tier) ? entry.tier : naturalTier;
+            const signature = `${tier}:${record.color}:${record.urls.join('|')}`;
             if (entry && entry.signature !== signature) { this.remove(entry); this.entries.delete(record.key); entry = null; }
-            if (!entry) { entry = this.create(record); this.entries.set(record.key, entry); }
+            if (!entry) { entry = this.create(record, tier); this.entries.set(record.key, entry); }
             if (entry.record.anchor !== record.anchor) entry.record.anchor.classList.remove('library-object-ready');
             entry.record = record;
             const r = record.rect, clip = record.clip;

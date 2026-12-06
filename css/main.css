@@ -25,6 +25,8 @@
 @import './features/mobile-landscape.css';
 @import './features/queue-panel.css';
 @import './features/library-atelier.css';
+@import './features/custom-cursor.css';
+@import './features/context-menu.css';
 
 h1 { font-size: 2rem; }
 h2 { font-size: 1.5rem; }
