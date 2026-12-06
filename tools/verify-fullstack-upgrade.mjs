@@ -344,6 +344,12 @@ test('SupabaseService uses public.user_preferences table, getUserTrackCount head
     assert.deepEqual(upsertedPayload.vinyl_boxes, [{ id: 'b2' }]);
     assert.deepEqual(upsertedPayload.library_order, ['c']);
 
+    await SupabaseService.updateUserPreferences({ wallpaper_url: 'r2://u-pref/wallpapers/demo.webp' });
+    assert.equal(upsertedPayload.wallpaper_url, 'r2://u-pref/wallpapers/demo.webp');
+
+    await SupabaseService.updateUserPreferences({ wallpaper_url: null });
+    assert.equal(upsertedPayload.wallpaper_url, null);
+
     // Test withNetworkRetry retries transient 503 response and succeeds
     let attempts = 0;
     const retryRes = await withNetworkRetry(async () => {
@@ -358,6 +364,7 @@ test('SupabaseService uses public.user_preferences table, getUserTrackCount head
 test('supabase_schema.sql defines public.user_preferences with RLS and public.enforce_user_storage_quota 500 MB trigger', () => {
     const sql = fs.readFileSync(path.join(rootDir, 'supabase_schema.sql'), 'utf8');
     assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.user_preferences/i);
+    assert.match(sql, /wallpaper_url\s+TEXT/i);
     assert.match(sql, /ALTER TABLE public\.user_preferences ENABLE ROW LEVEL SECURITY/i);
     assert.match(sql, /CREATE POLICY "Users can manage own preferences"\s+ON public\.user_preferences/i);
     assert.match(sql, /CREATE OR REPLACE FUNCTION public\.enforce_user_storage_quota\(\)/i);

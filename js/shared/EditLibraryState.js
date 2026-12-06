@@ -76,11 +76,11 @@ export function loadFromStorage() {
             const versionAtStart = localMutationVersion;
             SupabaseService.getUserPreferences().then((prefs) => {
                 if (localMutationVersion !== versionAtStart) return;
-                if (prefs && Array.isArray(prefs.vinyl_boxes) && prefs.vinyl_boxes.length > 0) {
-                    state.vinylBoxes = prefs.vinyl_boxes;
-                    if (Array.isArray(prefs.library_order)) {
-                        state.libraryOrder = prefs.library_order;
-                    }
+                const hasBoxes = Array.isArray(prefs?.vinyl_boxes) && prefs.vinyl_boxes.length > 0;
+                const hasOrder = Array.isArray(prefs?.library_order) && prefs.library_order.length > 0;
+                if (hasBoxes || hasOrder) {
+                    if (hasBoxes) state.vinylBoxes = prefs.vinyl_boxes;
+                    if (hasOrder) state.libraryOrder = prefs.library_order;
                     updateBoxCache(state.vinylBoxes, state.libraryOrder);
                 }
             }).catch(() => {});

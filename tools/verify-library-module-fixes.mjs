@@ -519,3 +519,55 @@ test('LibraryModals binds notifyEditError without ReferenceError and Cinematic e
     assert.match(visualFxSrc, /opacity:\s*var\(--vignette-opacity,\s*0\.0\)/);
     assert.doesNotMatch(visualFxSrc, /rgba\(0,0,0,var\(--vignette-opacity/);
 });
+
+// ── 12. EditLibraryState cloud order restore & background-manager isolation ───
+test('EditLibraryState restores cloud library_order without boxes and BackgroundManager clears wallpaper on null cloud pref', async () => {
+    const origLocalStorage = globalThis.localStorage;
+    const store = new Map();
+    globalThis.localStorage = {
+        getItem: (k) => (store.has(k) ? store.get(k) : null),
+        setItem: (k, v) => store.set(k, String(v)),
+        removeItem: (k) => store.delete(k)
+    };
+
+    let resolveOrderOnly;
+    globalThis.__wavrTestMocks = {
+        SupabaseService: {
+            isConfigured: () => true,
+            getUserPreferences: () => new Promise((resolve) => { resolveOrderOnly = resolve; })
+        },
+        cachedBoxes: [],
+        cachedOrder: [],
+        getCachedVinylBoxes: () => globalThis.__wavrTestMocks.cachedBoxes,
+        getCachedLibraryOrder: () => globalThis.__wavrTestMocks.cachedOrder,
+        updateBoxCache: (b, o) => {
+            globalThis.__wavrTestMocks.cachedBoxes = b || [];
+            globalThis.__wavrTestMocks.cachedOrder = o || [];
+        },
+        saveLibraryToDB: () => {}
+    };
+
+    try {
+        const rawSrc = readFileSync(path.join(rootDir, 'js/shared/EditLibraryState.js'), 'utf8');
+        const patchedSrc = rawSrc
+            .replace(/import\s+\{\s*SupabaseService\s*\}\s+from\s+['"][^'"]+['"];/, 'const { SupabaseService } = globalThis.__wavrTestMocks;')
+            .replace(/import\s+\{[^}]+\}\s+from\s+['"][^'"]+HomeGridRenderer\.js['"];/, 'const { getCachedVinylBoxes, getCachedLibraryOrder, updateBoxCache, saveLibraryToDB } = globalThis.__wavrTestMocks;')
+            + '\n// unique-module-instance-test-12';
+
+        const { state, loadFromStorage } = await import(`data:text/javascript;base64,${Buffer.from(patchedSrc, 'utf8').toString('base64')}`);
+        loadFromStorage();
+        resolveOrderOnly({ vinyl_boxes: [], library_order: ['song-b', 'song-a'] });
+        await new Promise((r) => setTimeout(r, 10));
+
+        assert.deepEqual(state.vinylBoxes, []);
+        assert.deepEqual(state.libraryOrder, ['song-b', 'song-a']);
+    } finally {
+        delete globalThis.__wavrTestMocks;
+        globalThis.localStorage = origLocalStorage;
+    }
+
+    const bgSrc = readFileSync(path.join(rootDir, 'js/modules/background-manager.js'), 'utf8');
+    assert.match(bgSrc, /if\s*\(!blob\)\s*return;/);
+    assert.match(bgSrc, /if\s*\(user\)\s*\{[\s\S]*?applyBackgroundImage\(null\);\s*\}\s*return;/);
+    assert.doesNotMatch(bgSrc, /\bconsole\.log\s*\(/);
+});

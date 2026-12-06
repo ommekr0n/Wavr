@@ -254,8 +254,11 @@ CREATE TABLE IF NOT EXISTS public.user_preferences (
     user_id UUID PRIMARY KEY REFERENCES auth.users(id) ON DELETE CASCADE,
     vinyl_boxes JSONB DEFAULT '[]'::jsonb,
     library_order JSONB DEFAULT '[]'::jsonb,
+    wallpaper_url TEXT,
     updated_at TIMESTAMPTZ DEFAULT NOW()
 );
+
+ALTER TABLE public.user_preferences ADD COLUMN IF NOT EXISTS wallpaper_url TEXT;
 
 REVOKE ALL ON TABLE public.user_preferences FROM anon;
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_preferences TO authenticated;

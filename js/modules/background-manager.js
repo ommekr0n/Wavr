@@ -43,6 +43,7 @@ function showNotification(message) {
 }
 
 async function saveAndApplyBackground(blob) {
+    if (!blob) return;
     try {
         await setStoredBackground(blob);
         applyBackgroundImage(blob);
@@ -176,10 +177,15 @@ export const BackgroundManager = {
     async syncWallpaperFromCloudOrLocal() {
         try {
             if (SupabaseService.isConfigured()) {
-                const prefs = await SupabaseService.getUserPreferences();
-                if (prefs && prefs.wallpaper_url) {
-                    const wallpaperUrl = await SupabaseService.resolveMediaUrl(prefs.wallpaper_url);
-                    applyBackgroundImage(wallpaperUrl);
+                const user = await SupabaseService.getCurrentUser();
+                if (user) {
+                    const prefs = await SupabaseService.getUserPreferences();
+                    if (prefs?.wallpaper_url) {
+                        const wallpaperUrl = await SupabaseService.resolveMediaUrl(prefs.wallpaper_url);
+                        applyBackgroundImage(wallpaperUrl);
+                    } else {
+                        applyBackgroundImage(null);
+                    }
                     return;
                 }
             }

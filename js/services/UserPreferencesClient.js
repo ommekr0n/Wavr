@@ -50,13 +50,14 @@ export function createUserPreferencesClient({ getSupabase, getCurrentUser, fetch
         };
         if (prefs.vinyl_boxes !== undefined) rowPayload.vinyl_boxes = prefs.vinyl_boxes;
         if (prefs.library_order !== undefined) rowPayload.library_order = prefs.library_order;
+        if (prefs.wallpaper_url !== undefined) rowPayload.wallpaper_url = prefs.wallpaper_url;
 
         try {
             const table = client.from('user_preferences');
             if (table && typeof table.upsert === 'function') {
                 const { data, error } = await table
                     .upsert(rowPayload, { onConflict: 'user_id' })
-                    .select('vinyl_boxes, library_order')
+                    .select('vinyl_boxes, library_order, wallpaper_url')
                     .maybeSingle();
                 if (!error) return data || rowPayload;
             }
@@ -82,22 +83,38 @@ export function createUserPreferencesClient({ getSupabase, getCurrentUser, fetch
             const table = client.from('user_preferences');
             if (table && typeof table.select === 'function') {
                 const { data, error } = await table
-                    .select('vinyl_boxes, library_order')
+                    .select('vinyl_boxes, library_order, wallpaper_url')
                     .eq('user_id', user.id)
                     .maybeSingle();
                 if (!error && data) {
+                    if (data.wallpaper_url == null && user.user_metadata?.wallpaper_url) {
+                        const legacyWallpaper = user.user_metadata.wallpaper_url;
+                        if (typeof table.upsert === 'function') {
+                            try {
+                                await table.upsert({
+                                    user_id: user.id,
+                                    wallpaper_url: legacyWallpaper,
+                                    updated_at: new Date().toISOString()
+                                }, { onConflict: 'user_id' });
+                            } catch {
+                                // Best-effort backfill
+                            }
+                        }
+                        return { ...data, wallpaper_url: legacyWallpaper };
+                    }
                     return data;
                 }
                 const meta = user.user_metadata;
-                if (!error && !data && meta && (meta.vinyl_boxes !== undefined || meta.library_order !== undefined) && typeof table.upsert === 'function') {
+                if (!error && !data && meta && (meta.vinyl_boxes !== undefined || meta.library_order !== undefined || meta.wallpaper_url !== undefined) && typeof table.upsert === 'function') {
                     const migrated = {
                         user_id: user.id,
                         vinyl_boxes: meta.vinyl_boxes ?? [],
                         library_order: meta.library_order ?? [],
+                        wallpaper_url: meta.wallpaper_url ?? null,
                         updated_at: new Date().toISOString()
                     };
                     await table.upsert(migrated, { onConflict: 'user_id' });
-                    return { vinyl_boxes: migrated.vinyl_boxes, library_order: migrated.library_order };
+                    return { vinyl_boxes: migrated.vinyl_boxes, library_order: migrated.library_order, wallpaper_url: migrated.wallpaper_url };
                 }
             }
         } catch {
