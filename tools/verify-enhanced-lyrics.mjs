@@ -183,31 +183,35 @@ test('gap clearing happens only once per shown view and resets on a seek', () =>
     update(); update(); assert.equal(calls, 1); releases.reset(); update(); assert.equal(calls, 2);
 });
 
-test('standard LRC lines pop out after 4.2s reading hold when gap fits and after final line', () => {
-    const timeline = new LyricTimeline(parseLyrics('[00:10.00]Standard line\n[00:18.00]Tight next\n[00:22.00]Last line'));
+test('standard LRC lines stay visible through 8s vocal phrases and only pop out on long idle gaps or outro', () => {
+    const timeline = new LyricTimeline(parseLyrics('[00:10.00]Normal slow line\n[00:18.00]Tight next\n[00:20.00]Before break\n[00:34.00]Last line'));
     const highlighter = new EnhancedWordHighlighter(), cine = node(), angelic = node(), releases = new LyricReleaseController();
     let cineCalls = 0, angelicCalls = 0;
     const step = (idx, time) => releases.update(timeline, idx, time, highlighter, cine, angelic, () => cineCalls++, () => angelicCalls++);
 
-    step(0, 14.199);
+    // Normal 8s vocal phrase: never pops out mid-line
+    step(0, 14.2);
+    step(0, 16.0);
+    step(0, 17.5);
     assert.equal(cineCalls, 0);
     assert.equal(angelicCalls, 0);
 
-    step(0, 14.2);
-    step(0, 14.8);
+    // Long 14s instrumental break after line 2: stays until 28.0s then pops out once
+    releases.reset();
+    step(2, 27.99);
+    assert.equal(cineCalls, 0);
+    assert.equal(angelicCalls, 0);
+    step(2, 28.0);
+    step(2, 29.0);
     assert.equal(cineCalls, 1);
     assert.equal(angelicCalls, 1);
 
+    // Final line outro: stays through 41.99s then pops out once at 42.0s
     releases.reset();
-    step(1, 21.8);
-    step(1, 22.2);
+    step(3, 41.99);
     assert.equal(cineCalls, 1);
     assert.equal(angelicCalls, 1);
-
-    releases.reset();
-    step(2, 26.19);
-    assert.equal(cineCalls, 1);
-    step(2, 26.2);
+    step(3, 42.0);
     assert.equal(cineCalls, 2);
     assert.equal(angelicCalls, 2);
 });

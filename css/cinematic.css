@@ -59,8 +59,8 @@
     pointer-events: none;
     opacity: 0.14;
     will-change: transform;
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='1.8' intercept='-0.45'/%3E%3CfeFuncG type='linear' slope='1.8' intercept='-0.45'/%3E%3CfeFuncB type='linear' slope='1.8' intercept='-0.45'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
-    background-size: 200px 200px;
+    background-image: var(--crt-noise-url, none);
+    background-size: 160px 160px;
     animation: crt-noise-shift 0.16s steps(1) infinite;
 }
 .view-container.hidden .crt-lines,
@@ -160,7 +160,7 @@ body.mouse-active .auto-hide-btn { opacity: 1; }
     overflow-wrap: break-word;
     white-space: normal;
     text-shadow:
-        calc(var(--cine-jitter-x, 0px) * -4) calc(var(--cine-jitter-y, 0px) * -4) 6px rgba(255, 255, 255, 0.28),
+        0px 0px 6px rgba(255, 255, 255, 0.28),
         0px 0px 15px var(--blob-1-color, #ff2d55),
         0px 0px 30px var(--blob-2-color, #5856d6),
         0px 0px 50px var(--blob-3-color, #ff9500),

@@ -25,8 +25,9 @@ export const flameVolumeFragmentShader = `
 
         flow.xz -= centre * 2.4;
         float billow = field(flow);
-        float wisps = field(flow * 2.7 + vec3(0.2, -uTime * 0.25, 0.4));
-        float shape = width - radius + (billow - 0.5) * (0.1 + y * 0.42) + (wisps - 0.5) * 0.075;
+        float baseShape = width - radius + (billow - 0.5) * (0.1 + y * 0.42);
+        float wisps = baseShape > -0.1 ? field(flow * 2.7 + vec3(0.2, -uTime * 0.25, 0.4)) : 0.5;
+        float shape = baseShape + (wisps - 0.5) * 0.075;
         float body = smoothstep(-0.025, 0.065, shape);
         float mixture = billow * 0.72 + wisps * 0.28;
         float breakup = smoothstep(0.32 + y * 0.16, 0.6, mixture);
@@ -49,11 +50,12 @@ export const flameVolumeFragmentShader = `
         float end = min(min(farPlane.x, farPlane.y), farPlane.z);
         if (end <= start || uBurst < 0.01) discard;
 
-        float stepSize = (end - start) / 28.0;
+        float stepSize = (end - start) / 16.0;
+        float jitter = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
         vec3 radiance = vec3(0.0);
         float transmission = 1.0;
-        for (int i = 0; i < 28; i++) {
-            vec3 p = origin + direction * (start + (float(i) + 0.5) * stepSize);
+        for (int i = 0; i < 16; i++) {
+            vec3 p = origin + direction * (start + (float(i) + jitter) * stepSize);
             vec2 flame = combustion(p);
             float amount = flame.x * stepSize * uBurst * ${flameJetProfile.opticalDensity.toFixed(1)};
             vec3 colour = mix(vec3(2.6, 0.12, 0.008), vec3(5.0, 1.7, 0.08), smoothstep(0.08, 0.65, flame.y));

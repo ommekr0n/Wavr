@@ -1,3 +1,6 @@
+const STANDARD_IDLE_RELEASE_SEC = 8.0;
+const STANDARD_MIN_REMAINING_GAP_SEC = 2.0;
+
 /** Audio-clock timing shared by line selection and visualizer release decisions. */
 export class LyricTimeline {
     constructor(lyrics = [], drift = 1) { this.setLyrics(lyrics, drift); }
@@ -7,12 +10,14 @@ export class LyricTimeline {
         let previousReveal = -Infinity;
         this.lines = lyrics.map((line, index) => {
             const start = line.time * drift;
+            const isEnhanced = Boolean(line.isEnhanced && line.words?.length);
             const revealAt = Math.max(previousReveal, start - (line.isEnhanced ? .04 : .12));
             previousReveal = revealAt;
             const interval = lyrics[index + 1] ? (lyrics[index + 1].time - line.time) * drift : Infinity;
-            const lastWordEnd = line.isEnhanced && line.words?.length
-                ? Math.max(...line.words.map(word => word.endTime * drift)) : start + 3 * drift;
-            return { start, revealAt, lastWordEnd, releaseAt: lastWordEnd + 1.2,
+            const lastWordEnd = isEnhanced
+                ? Math.max(...line.words.map(word => word.endTime * drift))
+                : start + 3 * drift;
+            return { start, revealAt, lastWordEnd, releaseAt: lastWordEnd + 1.2, isEnhanced,
                 exitDuration: Math.min(.88, Math.max(.24, interval * .4)) };
         });
     }
@@ -28,9 +33,12 @@ export class LyricTimeline {
 
     canRelease(index, time, angelic = false) {
         const line = this.lines[index];
-        if (!line || time < line.releaseAt) return false;
+        if (!line) return false;
+        const releaseAt = line.isEnhanced ? line.releaseAt : line.start + STANDARD_IDLE_RELEASE_SEC * this.drift;
+        if (time < releaseAt) return false;
         const nextReveal = this.lines[index + 1]?.revealAt ?? Infinity;
-        const margin = angelic ? line.exitDuration + .16 : .5;
+        const baseMargin = angelic ? line.exitDuration + .16 : .5;
+        const margin = line.isEnhanced ? baseMargin : Math.max(STANDARD_MIN_REMAINING_GAP_SEC, baseMargin);
         return time < nextReveal - margin;
     }
 

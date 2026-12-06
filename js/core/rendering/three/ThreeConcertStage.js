@@ -4,10 +4,12 @@ import { ThreeConcertLights } from './ThreeConcertLights.js';
 import { ThreeStageSmoke } from './ThreeStageSmoke.js';
 import { ThreeFlameJets } from './ThreeFlameJets.js';
 import { CinematicWordGlitch } from '../../../features/visualizer/CinematicWordGlitch.js';
+import { ensureCinematicNoiseTexture } from '../../../features/visualizer/CinematicNoiseTexture.js';
 
 /** Four LED columns retain Wavr's established Cinematic positions and proportions. */
 export class ThreeConcertStage {
     constructor() {
+        ensureCinematicNoiseTexture();
         this.scene = new THREE.Scene(); this.scene.background = new THREE.Color(0x000000);
         this.camera = new THREE.PerspectiveCamera(48, 1, 0.1, 80); this.camera.position.z = 12;
         this.geometry = new RoundedBoxGeometry(1, 1, 0.12, 2, 0.04);

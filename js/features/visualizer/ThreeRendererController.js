@@ -178,7 +178,7 @@ export class ThreeRendererController {
         if (this.mode === 'nostalgia') return;
         this.width = innerWidth; this.height = innerHeight;
         const baseRatio = renderPixelRatio(this.width, this.height, devicePixelRatio);
-        const ratio = this.mode === 'cinematic' ? Math.min(baseRatio, 0.55) : baseRatio;
+        const ratio = this.mode === 'cinematic' ? Math.min(baseRatio, 0.5) : baseRatio;
         const modules = this.mode === 'cinematic' ? [this.stage]
             : this.mode === 'angelic' ? [this.vinyl, this.butterflies]
             : this.mode === 'player' ? [this.atelier, this.sleeve, this.tear] : [this.surfaces];

@@ -164,8 +164,8 @@ export function createVignetteOverlay(parentEl) {
         position:absolute; inset:0; pointer-events:none; z-index:8;
         background: radial-gradient(ellipse at center,
             transparent 40%,
-            rgba(0,0,0,var(--vignette-opacity,0.0)) 100%);
-        will-change: --vignette-opacity;
+            rgba(0,0,0,1) 100%);
+        opacity: var(--vignette-opacity, 0.0); will-change: opacity;
     `;
     parentEl.appendChild(_vignetteEl);
 }

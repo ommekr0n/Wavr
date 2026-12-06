@@ -92,7 +92,8 @@ async function syncEditedTrackToCloud(song, idx, { audioFile, coverFile }, tempU
         setEditStage('Saving changes...');
         await SupabaseService.updateTrack(song.id, {
             title: song.title, artist: song.artist, audioUrl: updatedAudioUrl, coverUrl: updatedCoverUrl,
-            lrcText: song.lyrics || '', fileSize: audioFile ? audioFile.size : song.fileSize
+            lrcText: song.lyrics || '', fileSize: audioFile ? audioFile.size : song.fileSize,
+            isEnhanced: Boolean(song.lyrics && song.lyrics.includes('<'))
         });
         if (_showToast) _showToast('Track updated in Personal Cloud Vault!');
     } catch (cloudErr) {
@@ -150,7 +151,7 @@ export const LibraryModals = {
                 const idx = parseInt(trackToEditIndex);
                 const payload = readEditFormPayload();
                 const { audioFile, coverFile } = payload;
-                if (!validateEditTrackInputs({ ...payload, notifyError })) return;
+                if (!validateEditTrackInputs({ ...payload, notifyError: notifyEditError })) return;
 
                 const submitBtn = editForm.querySelector?.('button[type="submit"], input[type="submit"]');
                 const originalBtnText = submitBtn?.textContent || 'Save Changes';
@@ -162,7 +163,7 @@ export const LibraryModals = {
                 const tempUrls = { audio: null, cover: null };
                 const song = _getPlaylist()[idx];
                 try {
-                    if (!(await verifyEditTrackSignatures({ audioFile, coverFile, notifyError }))) return;
+                    if (!(await verifyEditTrackSignatures({ audioFile, coverFile, notifyError: notifyEditError }))) return;
                     await applyLocalTrackEdits(song, idx, { ...payload, pendingLrc: editLrcCtrl?.getPendingLrcText() }, tempUrls, {
                         getCurrentTrackIndex: _getCurrentTrackIndex, getIsPlaying: _getIsPlaying, loadTrack: _loadTrack, playAudio: _playAudio, parseLyrics: _parseLyrics
                     });

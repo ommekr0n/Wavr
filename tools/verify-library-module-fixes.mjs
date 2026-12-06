@@ -491,10 +491,31 @@ test('Modified Task 4 files contain zero console.log calls', () => {
         'js/shared/EditLibraryState.js',
         'js/features/library/HomeGridRenderer.js',
         'js/modules/lrc-fetcher.js',
-        'js/modules/color-extractor.js'
+        'js/modules/color-extractor.js',
+        'js/features/lyrics/LyricTimeline.js',
+        'js/features/visualizer/CinematicNoiseTexture.js',
+        'js/features/visualizer/VisualFX.js',
+        'js/core/rendering/three/FlameVolumeShader.js'
     ];
     for (const rel of modifiedFiles) {
         const content = readFileSync(path.join(rootDir, rel), 'utf8');
         assert.doesNotMatch(content, /\bconsole\.log\s*\(/, `${rel} must not contain console.log`);
     }
+});
+
+// ── 11. Edit Modal notifyError binding & Cinematic Mode compositor performance ─
+test('LibraryModals binds notifyEditError without ReferenceError and Cinematic effects avoid main-thread repaints', () => {
+    const modalsSrc = readFileSync(path.join(rootDir, 'js/features/library/LibraryModals.js'), 'utf8');
+    assert.match(modalsSrc, /validateEditTrackInputs\(\{\s*\.\.\.payload,\s*notifyError:\s*notifyEditError\s*\}\)/);
+    assert.match(modalsSrc, /verifyEditTrackSignatures\(\{\s*audioFile,\s*coverFile,\s*notifyError:\s*notifyEditError\s*\}\)/);
+    assert.doesNotMatch(modalsSrc, /notifyError\s*[,}]/);
+
+    const cineCss = readFileSync(path.join(rootDir, 'css/cinematic.css'), 'utf8');
+    assert.doesNotMatch(cineCss, /text-shadow:[^;]*--cine-jitter-[xy]/);
+    assert.doesNotMatch(cineCss, /feTurbulence/);
+    assert.match(cineCss, /var\(--crt-noise-url,\s*none\)/);
+
+    const visualFxSrc = readFileSync(path.join(rootDir, 'js/features/visualizer/VisualFX.js'), 'utf8');
+    assert.match(visualFxSrc, /opacity:\s*var\(--vignette-opacity,\s*0\.0\)/);
+    assert.doesNotMatch(visualFxSrc, /rgba\(0,0,0,var\(--vignette-opacity/);
 });
